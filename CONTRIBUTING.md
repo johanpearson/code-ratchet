@@ -1,0 +1,12 @@
+# Contributing
+
+1. Run `pnpm install`, then `pnpm check` before you open a pull request. It runs lint, typecheck and tests, builds the package, and runs the built CLI on this repo. No file may score lower than on `main`, and new files must score 10.
+2. Give the pull request a [Conventional Commit](https://www.conventionalcommits.org/) title, such as `fix: ...`, `feat: ...` or `feat!: ...` for a breaking change. Pull requests are squash-merged, and release-please reads the titles to choose the next version and write the changelog.
+
+## Changing a rule
+
+A change to a rule or a limit changes scores in every project that upgrades. Use `feat!:` for it, so it gets its own minor version before 1.0 and a major version after, and describe the effect in the pull request.
+
+## Releasing
+
+Releases are automatic. release-please keeps a release pull request open. Merging it tags the version, and CI publishes to npm through trusted publishing, after approval in the `npm` environment.

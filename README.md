@@ -101,7 +101,7 @@ pnpm install
 pnpm check   # lint, typecheck, tests, build, then run the built CLI on this repo
 ```
 
-`pnpm ratchet` runs the CLI from source. Releases are published from CI when a `v*` tag is pushed. The tag must match the version in `package.json`.
+`pnpm ratchet` runs the CLI from source. See [CONTRIBUTING.md](CONTRIBUTING.md) for pull request titles and releases.
 
 ## Licence
 
