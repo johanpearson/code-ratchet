@@ -1,0 +1,137 @@
+// Turns a report into output. Text is for people, JSON for other tools, and GitHub annotations put
+// each finding on the pull request diff. Problems go to stderr in text mode, as they always have.
+import type { CodebaseScore, CodebaseScores } from "./codebase.ts";
+import type { Problem } from "./ratchet.ts";
+import type { RatchetReport } from "./run.ts";
+import type { Finding } from "./score.ts";
+
+export const FORMATS = ["text", "json", "github"] as const;
+export type Format = (typeof FORMATS)[number];
+
+export interface OutputLine {
+	stream: "stdout" | "stderr";
+	text: string;
+}
+
+export interface FormatOptions {
+	format: Format;
+	/** List the files below the threshold and the codebase figures at the base. */
+	list: boolean;
+}
+
+/** The JSON output's shape. Bump `schemaVersion` on any change that could break a reader. */
+export interface JsonReport {
+	schemaVersion: 1;
+	passed: boolean;
+	base: string;
+	mergeBase: string;
+	threshold: number;
+	files: JsonFile[];
+	below: { path: string; score: number }[];
+	codebase: CodebaseScores;
+	codebaseAtBase?: CodebaseScores;
+}
+
+export interface JsonFile {
+	path: string;
+	score: number;
+	/** The score at the merge base; null for a new file. */
+	baseScore: number | null;
+	passed: boolean;
+	/** Why the file failed; null when it passed. */
+	problem: string | null;
+	findings: Finding[];
+}
+
+const out = (text: string): OutputLine => ({ stream: "stdout", text });
+const err = (text: string): OutputLine => ({ stream: "stderr", text });
+
+function problemLines(problem: Problem): OutputLine[] {
+	return [
+		err(`\n${problem.path} ${problem.message}`),
+		...problem.findings.map((f) =>
+			err(`  ${problem.path}:${f.line}  ${f.rule}  ${f.message}  (−${f.penalty.toFixed(2)})`),
+		),
+	];
+}
+
+interface CodebaseFigures {
+	label: string;
+	scores: CodebaseScores;
+}
+
+function describe({ files, weighted, mean, atTen }: CodebaseScore): string {
+	return `${weighted.toFixed(2)} weighted by lines, ${mean.toFixed(2)} mean, ${atTen} of ${files} files at 10`;
+}
+
+function codebaseLines({ label, scores }: CodebaseFigures): OutputLine[] {
+	return [
+		out(`${label} source: ${describe(scores.source)}`),
+		out(`${label} tests: ${describe(scores.tests)}`),
+	];
+}
+
+function textLines(report: RatchetReport, { list }: FormatOptions): OutputLine[] {
+	const { base, threshold, changes, problems, below, codebase, codebaseAtBase } = report;
+	const summary = `${changes.length} changed file(s) checked against ${base}; ${below.length} file(s) in the repo below ${threshold}.`;
+	return [
+		...problems.flatMap(problemLines),
+		...(list ? below.map((file) => out(`${file.score.toFixed(2)}  ${file.path}`)) : []),
+		...codebaseLines({ label: "Codebase", scores: codebase }),
+		...(codebaseAtBase
+			? codebaseLines({ label: `Codebase at ${base}`, scores: codebaseAtBase })
+			: []),
+		problems.length > 0
+			? err(`\nCode ratchet: ${problems.length} file(s) failed. ${summary}`)
+			: out(`Code ratchet: no file got worse. ${summary}`),
+	];
+}
+
+export function toJson(report: RatchetReport): JsonReport {
+	const failed = new Map(report.problems.map((p) => [p.path, p.message]));
+	return {
+		schemaVersion: 1,
+		passed: report.problems.length === 0,
+		base: report.base,
+		mergeBase: report.mergeBase,
+		threshold: report.threshold,
+		files: report.changes.map((change) => ({
+			path: change.path,
+			score: change.now.score,
+			baseScore: change.base?.score ?? null,
+			passed: !failed.has(change.path),
+			problem: failed.get(change.path) ?? null,
+			findings: change.now.findings,
+		})),
+		below: report.below,
+		codebase: report.codebase,
+		...(report.codebaseAtBase ? { codebaseAtBase: report.codebaseAtBase } : {}),
+	};
+}
+
+// Workflow commands escape these characters; property values also escape `:` and `,`.
+const escapeData = (text: string) =>
+	text.replaceAll("%", "%25").replaceAll("\r", "%0D").replaceAll("\n", "%0A");
+const escapeProperty = (text: string) =>
+	escapeData(text).replaceAll(":", "%3A").replaceAll(",", "%2C");
+
+function annotation(problem: Problem, finding: Finding): OutputLine {
+	const file = escapeProperty(problem.path);
+	const title = escapeProperty(`${finding.rule} (−${finding.penalty.toFixed(2)})`);
+	return out(
+		`::error file=${file},line=${finding.line},title=${title}::${escapeData(finding.message)}`,
+	);
+}
+
+function githubLines(report: RatchetReport, options: FormatOptions): OutputLine[] {
+	const annotations = report.problems.flatMap((problem) => [
+		out(`::error file=${escapeProperty(problem.path)}::${escapeData(problem.message)}`),
+		...problem.findings.map((finding) => annotation(problem, finding)),
+	]);
+	return [...annotations, ...textLines(report, options)];
+}
+
+export function formatReport(report: RatchetReport, options: FormatOptions): OutputLine[] {
+	if (options.format === "json") return [out(JSON.stringify(toJson(report), null, 2))];
+	return options.format === "github" ? githubLines(report, options) : textLines(report, options);
+}

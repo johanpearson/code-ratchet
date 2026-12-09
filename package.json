@@ -21,6 +21,14 @@
 		"url": "git+https://github.com/johanpearson/code-ratchet.git"
 	},
 	"type": "module",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		},
+		"./package.json": "./package.json"
+	},
+	"types": "./dist/index.d.ts",
 	"bin": {
 		"code-ratchet": "dist/cli.js"
 	},

@@ -17,9 +17,11 @@ Pin an exact version. A new version can change how files score. A version bump s
 ```sh
 npx code-ratchet          # check the files changed since the branch left origin/main
 npx code-ratchet --list   # also list every file below the threshold, worst first
+npx code-ratchet --format json     # one JSON document, for other tools
+npx code-ratchet --format github   # GitHub Actions annotations on the PR diff, then the text report
 ```
 
-The exit code is 0 when no file got worse, 1 when a file got worse or a new file is below the threshold, and 2 when the base ref is missing or the config file is invalid.
+The exit code is 0 when no file got worse, 1 when a file got worse or a new file is below the threshold, and 2 when the tool cannot run: an unknown option, a missing base ref or an invalid config file.
 
 Each failure names the file, its score, and each finding with its line, rule and penalty:
 
@@ -38,8 +40,51 @@ The comparison needs `main`'s history. In GitHub Actions, check out the full his
 - uses: actions/checkout@v4
   with:
     fetch-depth: 0
-- run: npx code-ratchet
+- run: npx code-ratchet --format github
 ```
+
+With `--format github`, each finding in a failing file also shows as an annotation on the pull request's changed lines.
+
+### JSON output
+
+`--format json` prints one document. `schemaVersion` changes only when a change could break a reader.
+
+```json
+{
+  "schemaVersion": 1,
+  "passed": false,
+  "base": "origin/main",
+  "mergeBase": "4f2c1e…",
+  "threshold": 10,
+  "files": [
+    {
+      "path": "src/engine.ts",
+      "score": 8.4,
+      "baseScore": 8.7,
+      "passed": false,
+      "problem": "scores 8.4, down from 8.7 on main",
+      "findings": [{ "rule": "cognitive-complexity", "line": 595, "message": "…", "penalty": 2.05 }]
+    }
+  ],
+  "below": [{ "path": "src/engine.ts", "score": 8.4 }],
+  "codebase": { "source": { "files": 120, "weighted": 9.8, "mean": 9.9, "atTen": 117 }, "tests": { "…": "…" } }
+}
+```
+
+`files` holds every changed file that was scored. `baseScore` is `null` for a new file. `below` holds every scored file in the repo below the threshold, worst first. With `--list`, `codebaseAtBase` holds the codebase figures at the merge base.
+
+### As a library
+
+The package also exports the scorer, for editor extensions and other tools:
+
+```ts
+import { DEFAULT_CONFIG, scoreSource, type RepoPath } from "code-ratchet";
+
+const result = scoreSource({ path: "src/a.ts" as RepoPath, text }, DEFAULT_CONFIG.files);
+// result: { score: 9.6, findings: [{ rule, line, message, penalty }] }, or undefined for a generated file
+```
+
+It also exports `runRatchet`, `loadConfig`, `parseConfig`, `checkChanges`, `formatReport`, `toJson` and their types. Anything else is internal.
 
 ### Configure
 
