@@ -50,7 +50,7 @@
 		"format": "biome check --write .",
 		"typecheck": "tsc -p tsconfig.json",
 		"test": "vitest run",
-		"check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build && node dist/cli.js",
+		"check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build && node dist/cli.js && pnpm --filter code-ratchet-vscode check",
 		"prepublishOnly": "pnpm check"
 	},
 	"dependencies": {

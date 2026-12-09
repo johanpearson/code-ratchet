@@ -7,12 +7,15 @@ export interface CliOptions {
 	list: boolean;
 	format: Format;
 	help: boolean;
+	/** Score only these files, changed or not; as typed, relative to the current directory. */
+	files: string[];
 }
 
-export const USAGE = `Usage: code-ratchet [--list] [--format text|json|github]
+export const USAGE = `Usage: code-ratchet [--list] [--format text|json|github] [--file <path>]...
 
   --list            also list every file below the threshold, worst first
   --format <name>   text (default), json, or github (annotations for GitHub Actions)
+  --file <path>     score only this file against the base, changed or not; repeatable
   --help            show this message
 
 Exit codes: 0 no file got worse, 1 a file got worse or a new file is below the threshold,
@@ -26,7 +29,7 @@ export class UsageError extends Error {
 const isFormat = (value: string): value is Format => (FORMATS as readonly string[]).includes(value);
 
 export function parseCli(argv: string[]): CliOptions {
-	let values: { list?: boolean; format?: string; help?: boolean };
+	let values: { list?: boolean; format?: string; help?: boolean; file?: string[] };
 	try {
 		// pnpm passes a `--` separator through to the script; it carries no meaning here.
 		({ values } = parseArgs({
@@ -34,6 +37,7 @@ export function parseCli(argv: string[]): CliOptions {
 			options: {
 				list: { type: "boolean" },
 				format: { type: "string" },
+				file: { type: "string", multiple: true },
 				help: { type: "boolean", short: "h" },
 			},
 			strict: true,
@@ -44,5 +48,10 @@ export function parseCli(argv: string[]): CliOptions {
 	}
 	const format = values.format ?? "text";
 	if (!isFormat(format)) throw new UsageError(`Unknown format: ${format}`);
-	return { list: values.list ?? false, format, help: values.help ?? false };
+	return {
+		list: values.list ?? false,
+		format,
+		help: values.help ?? false,
+		files: values.file ?? [],
+	};
 }

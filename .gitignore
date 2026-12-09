@@ -1,3 +1,7 @@
 node_modules/
 dist/
 *.tgz
+out/
+out-e2e/
+*.vsix
+.vscode-test/

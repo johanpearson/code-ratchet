@@ -19,6 +19,7 @@ npx code-ratchet                   # check the files changed since the branch le
 npx code-ratchet --list            # also list every file below 10, worst first
 npx code-ratchet --format json     # the same results as JSON, for other tools
 npx code-ratchet --format github   # GitHub Actions annotations on the pull request diff
+npx code-ratchet --file src/a.ts    # score just these files against the base, changed or not
 ```
 
 A failing file is reported with each finding's line and rule:
@@ -48,7 +49,9 @@ The check needs `main`'s history:
 
 ### In VS Code
 
-To see findings in the Problems panel and as squiggles in the editor, add this task to `.vscode/tasks.json`. Then run it with **Terminal → Run Task… → code-ratchet**.
+The [code-ratchet extension](extension/README.md) scores each file when you open or save it. It shows findings at their lines and the file's score in the status bar. Download `code-ratchet.vsix` from a [release](https://github.com/johanpearson/code-ratchet/releases) and install it with **Extensions → … → Install from VSIX…**. It runs the project's own installed `code-ratchet`.
+
+Without the extension, a task can put all findings in the Problems panel. Add this task to `.vscode/tasks.json`, then run it with **Terminal → Run Task… → code-ratchet**.
 
 ```json
 {

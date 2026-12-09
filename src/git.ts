@@ -96,3 +96,12 @@ function changeFor(status: string, from: RepoPath, to: RepoPath): ChangedFile[] 
 export function readAt(repo: Repo, commit: Revision, path: RepoPath): string {
 	return git(repo, ["show", `${commit}:${path}`]);
 }
+
+/** The file at `commit`, or undefined when it did not exist there. */
+export function readIfAt(repo: Repo, commit: Revision, path: RepoPath): string | undefined {
+	try {
+		return readAt(repo, commit, path);
+	} catch {
+		return undefined;
+	}
+}

@@ -3,7 +3,7 @@ import { parseCli, UsageError } from "../src/args.ts";
 
 describe("parseCli", () => {
 	it("defaults to text without the list", () => {
-		expect(parseCli([])).toEqual({ list: false, format: "text", help: false });
+		expect(parseCli([])).toEqual({ list: false, format: "text", help: false, files: [] });
 	});
 
 	it("reads --list, --format and --help, and ignores pnpm's -- separator", () => {
@@ -11,8 +11,13 @@ describe("parseCli", () => {
 			list: true,
 			format: "json",
 			help: false,
+			files: [],
 		});
 		expect(parseCli(["--format=github", "-h"])).toMatchObject({ format: "github", help: true });
+	});
+
+	it("collects each --file", () => {
+		expect(parseCli(["--file", "a.ts", "--file=b/c.ts"]).files).toEqual(["a.ts", "b/c.ts"]);
 	});
 
 	it.each([

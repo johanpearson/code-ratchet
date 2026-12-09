@@ -28,7 +28,8 @@ export interface JsonReport {
 	threshold: number;
 	files: JsonFile[];
 	below: { path: string; score: number }[];
-	codebase: CodebaseScores;
+	/** Absent when only given files were scored (`--file`). */
+	codebase?: CodebaseScores;
 	codebaseAtBase?: CodebaseScores;
 }
 
@@ -73,11 +74,13 @@ function codebaseLines({ label, scores }: CodebaseFigures): OutputLine[] {
 
 function textLines(report: RatchetReport, { list }: FormatOptions): OutputLine[] {
 	const { base, threshold, changes, problems, below, codebase, codebaseAtBase } = report;
-	const summary = `${changes.length} changed file(s) checked against ${base}; ${below.length} file(s) in the repo below ${threshold}.`;
+	const checked = report.scope === "files" ? "file(s)" : "changed file(s)";
+	const where = report.scope === "files" ? "of them" : "in the repo";
+	const summary = `${changes.length} ${checked} checked against ${base}; ${below.length} file(s) ${where} below ${threshold}.`;
 	return [
 		...problems.flatMap(problemLines),
 		...(list ? below.map((file) => out(`${file.score.toFixed(2)}  ${file.path}`)) : []),
-		...codebaseLines({ label: "Codebase", scores: codebase }),
+		...(codebase ? codebaseLines({ label: "Codebase", scores: codebase }) : []),
 		...(codebaseAtBase
 			? codebaseLines({ label: `Codebase at ${base}`, scores: codebaseAtBase })
 			: []),
@@ -104,7 +107,7 @@ export function toJson(report: RatchetReport): JsonReport {
 			findings: change.now.findings,
 		})),
 		below: report.below,
-		codebase: report.codebase,
+		...(report.codebase ? { codebase: report.codebase } : {}),
 		...(report.codebaseAtBase ? { codebaseAtBase: report.codebaseAtBase } : {}),
 	};
 }
