@@ -1,0 +1,25 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "code-ratchet",
+			"type": "shell",
+			"command": "npx code-ratchet --list",
+			"group": "test",
+			"presentation": { "reveal": "silent", "clear": true },
+			"problemMatcher": {
+				"owner": "code-ratchet",
+				"source": "code-ratchet",
+				"severity": "warning",
+				"fileLocation": ["relative", "${workspaceFolder}"],
+				"pattern": {
+					"regexp": "^\\s+(\\S.*?):(\\d+)\\s{2}([a-z-]+)\\s{2}(.*)$",
+					"file": 1,
+					"line": 2,
+					"code": 3,
+					"message": 4
+				}
+			}
+		}
+	]
+}
