@@ -17,7 +17,7 @@ jobs:
           # The ratchet compares each changed file with its score where the branch left main.
           fetch-depth: 0
       - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: pnpm
