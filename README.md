@@ -46,6 +46,40 @@ The check needs `main`'s history:
 - run: npx code-ratchet --format github
 ```
 
+### In VS Code
+
+To see findings in the Problems panel and as squiggles in the editor, add this task to `.vscode/tasks.json`. Then run it with **Terminal → Run Task… → code-ratchet**.
+
+```json
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "code-ratchet",
+      "type": "shell",
+      "command": "npx code-ratchet --list",
+      "group": "test",
+      "presentation": { "reveal": "silent", "clear": true },
+      "problemMatcher": {
+        "owner": "code-ratchet",
+        "source": "code-ratchet",
+        "severity": "warning",
+        "fileLocation": ["relative", "${workspaceFolder}"],
+        "pattern": {
+          "regexp": "^\\s+(\\S.*?):(\\d+)\\s{2}([a-z-]+)\\s{2}(.*)$",
+          "file": 1,
+          "line": 2,
+          "code": 3,
+          "message": 4
+        }
+      }
+    }
+  ]
+}
+```
+
+It shows the findings in files that got worse, or in new files below 10. The workspace folder must be the repo root.
+
 ### Configure
 
 Every setting is optional. Put the ones you want to change in a `code-ratchet.config.json` file at the repo root:
