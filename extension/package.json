@@ -142,6 +142,7 @@
 		"typecheck": "tsc -p tsconfig.json",
 		"test": "vitest run",
 		"e2e": "pnpm build && tsc -p tsconfig.e2e.json && node out-e2e/test/e2e/run.js",
+		"screenshot": "pnpm build && tsc -p tsconfig.e2e.json && node out-e2e/test/e2e/screenshot.js",
 		"package": "pnpm build && vsce package --no-dependencies --out code-ratchet.vsix",
 		"check": "pnpm typecheck && pnpm test && pnpm package"
 	},

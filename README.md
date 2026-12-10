@@ -8,6 +8,8 @@ You don't keep a baseline file: each change is compared with the commit where it
 
 The [VS Code extension](#in-vs-code) shows the same findings while you edit, at their lines, with the file's score in the status bar.
 
+![VS Code with the code-ratchet extension: the sidebar lists the files below 10, a function's nesting finding shows in a hover, and the status bar shows the file's score, 9.7, down from 10 on main](docs/images/vscode.png)
+
 ## Install
 
 ```sh

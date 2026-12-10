@@ -2,6 +2,8 @@
 
 Shows [code-ratchet](https://github.com/johanpearson/code-ratchet) findings in the editor while you work.
 
+![The sidebar lists the files below 10, a function's nesting finding shows in a hover, and the status bar shows the file's score](https://raw.githubusercontent.com/johanpearson/code-ratchet/main/docs/images/vscode.png)
+
 - Each finding is shown at its line. Files that got worse than on the base, or new files below 10, get warnings. Other files below 10 get information markers.
 - The status bar shows the file's score, and its score on the base when that is different. Click it to open the Problems panel.
 - A file is scored when you open it and each time you save it.
