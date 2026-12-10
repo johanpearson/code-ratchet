@@ -1,0 +1,87 @@
+import { describe, expect, it } from "vitest";
+import { diagnosticsFor } from "../src/diagnostics.ts";
+import { OutputError, parseOutput } from "../src/output.ts";
+import { statusFor } from "../src/status.ts";
+
+const finding = {
+	rule: "nesting-depth",
+	line: 3,
+	message: "f: nested 4 deep (limit 3)",
+	penalty: 0.4,
+};
+const failing = {
+	path: "src/a.ts",
+	score: 9.6,
+	baseScore: 10,
+	passed: false,
+	problem: "scores 9.6, down from 10 on main",
+	findings: [finding],
+};
+const output = (files: unknown[]) =>
+	JSON.stringify({ schemaVersion: 1, passed: false, base: "origin/main", threshold: 10, files });
+
+describe("parseOutput", () => {
+	it("reads the CLI's JSON", () => {
+		expect(parseOutput(output([failing]))).toEqual({
+			base: "origin/main",
+			threshold: 10,
+			files: [failing],
+		});
+	});
+
+	it.each([
+		["text output", "Code ratchet: no file got worse."],
+		["another schema", JSON.stringify({ schemaVersion: 2, files: [] })],
+		["a malformed finding", output([{ ...failing, findings: [{ rule: 1 }] }])],
+	])("rejects %s", (_, stdout) => {
+		expect(() => parseOutput(stdout)).toThrow(OutputError);
+	});
+});
+
+describe("diagnosticsFor", () => {
+	it("warns at each finding's line in a failing file, counting lines from zero", () => {
+		expect(diagnosticsFor(failing)).toEqual([
+			{
+				line: 2,
+				message: "f: nested 4 deep (limit 3) (−0.40)",
+				code: "nesting-depth",
+				severity: "warning",
+			},
+		]);
+	});
+
+	it("only informs in a file that passes but is below 10", () => {
+		const [diagnostic] = diagnosticsFor({
+			...failing,
+			passed: true,
+			problem: null,
+			baseScore: 9.6,
+		});
+		expect(diagnostic?.severity).toBe("information");
+	});
+});
+
+describe("statusFor", () => {
+	it("shows the score and the base score when they differ", () => {
+		expect(statusFor(failing, { base: "origin/main" })).toEqual({
+			text: "$(warning) 9.6 (10 on origin/main)",
+			tooltip:
+				"code-ratchet: 9.6 of 10\n10 on origin/main\nFails: scores 9.6, down from 10 on main\n1 finding(s)",
+			failing: true,
+		});
+	});
+
+	it("shows only the score when it did not change, and says when a file is new", () => {
+		const same = {
+			...failing,
+			passed: true,
+			problem: null,
+			score: 10,
+			baseScore: 10,
+			findings: [],
+		};
+		expect(statusFor(same, { base: "origin/main" }).text).toBe("$(pass) 10");
+		const fresh = { ...same, baseScore: null };
+		expect(statusFor(fresh, { base: "origin/main" }).tooltip).toContain("New since origin/main");
+	});
+});

@@ -24,3 +24,11 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # Lint, typecheck, tests, build, then the built CLI on this repo's own code.
       - run: pnpm check
+      # Start VS Code with the extension and check that it shows a finding. VS Code needs a display.
+      - run: xvfb-run -a pnpm --filter code-ratchet-vscode e2e
+      # `pnpm check` packaged the extension; keep it so a PR's build can be tried by hand.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: code-ratchet-vsix
+          path: extension/code-ratchet.vsix
+          if-no-files-found: error

@@ -3,8 +3,11 @@
 	"files": {
 		"includes": [
 			"**",
-
 			"!**/dist",
+			"!**/*.vsix",
+			"!**/.vscode-test",
+			"!**/out-e2e",
+			"!**/out",
 			"!**/node_modules",
 			"!pnpm-lock.yaml",
 			"!**/*.md"

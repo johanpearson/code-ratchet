@@ -63,6 +63,40 @@ describe("code-ratchet", () => {
 		);
 	});
 
+	it("scores only the given files with --file, changed or not, and skips the codebase", () => {
+		const { stdout } = run(
+			"--format",
+			"json",
+			"--file",
+			"kept.ts",
+			"--file",
+			join(root, "nested.ts"),
+		);
+		const report = JSON.parse(stdout);
+		expect(
+			report.files.map((f: { path: string; baseScore: number | null }) => [f.path, f.baseScore]),
+		).toEqual([
+			["kept.ts", 10],
+			["nested.ts", null],
+		]);
+		expect(report.passed).toBe(false);
+		expect(report.codebase).toBeUndefined();
+	});
+
+	it("compares a renamed --file with its old path", () => {
+		execFileSync("git", ["mv", "kept.ts", "renamed.ts"], { cwd: root });
+		const report = JSON.parse(run("--format", "json", "--file", "renamed.ts").stdout);
+		execFileSync("git", ["mv", "renamed.ts", "kept.ts"], { cwd: root });
+		expect(report.files).toMatchObject([{ path: "renamed.ts", baseScore: 10 }]);
+	});
+
+	it("skips a --file that the config does not score", () => {
+		writeFileSync(join(root, "notes.md"), "# notes\n");
+		const report = JSON.parse(run("--format", "json", "--file", "notes.md").stdout);
+		expect(report.files).toEqual([]);
+		expect(report.passed).toBe(true);
+	});
+
 	it("exits 2 with the usage on a bad option, and 0 with --help", () => {
 		const bad = run("--format", "xml");
 		expect(bad.code).toBe(2);

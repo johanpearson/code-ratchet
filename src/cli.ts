@@ -6,6 +6,7 @@ import { parseCli, USAGE, UsageError } from "./args.ts";
 import { CONFIG_FILE, ConfigError, loadConfig } from "./config.ts";
 import { formatReport, type OutputLine } from "./format.ts";
 import { findRepoRoot } from "./git.ts";
+import { toRepoPath } from "./paths.ts";
 import { BaseNotFoundError, runRatchet } from "./run.ts";
 
 function write(lines: OutputLine[]): void {
@@ -28,7 +29,13 @@ function main(): void {
 	}
 	const root = findRepoRoot();
 	const config = loadConfig({ root, env: process.env });
-	const report = runRatchet({ root, config, list: options.list });
+	const files = options.files.map((file) => toRepoPath(root, file));
+	const report = runRatchet({
+		root,
+		config,
+		list: options.list,
+		...(files.length ? { files } : {}),
+	});
 	write(formatReport(report, options));
 	if (report.problems.length > 0) process.exitCode = 1;
 }

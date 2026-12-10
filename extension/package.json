@@ -1,0 +1,71 @@
+{
+	"name": "code-ratchet-vscode",
+	"displayName": "code-ratchet",
+	"description": "Shows code-ratchet findings and the file's score as you work",
+	"version": "0.1.0",
+	"publisher": "johanpearson",
+	"license": "MIT",
+	"private": true,
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/johanpearson/code-ratchet.git",
+		"directory": "extension"
+	},
+	"engines": {
+		"vscode": "^1.90.0"
+	},
+	"categories": [
+		"Linters"
+	],
+	"activationEvents": [
+		"onLanguage:typescript",
+		"onLanguage:typescriptreact",
+		"onLanguage:javascript",
+		"onLanguage:javascriptreact"
+	],
+	"main": "./out/extension.js",
+	"contributes": {
+		"commands": [
+			{
+				"command": "codeRatchet.checkFile",
+				"title": "code-ratchet: Check this file"
+			}
+		],
+		"configuration": {
+			"title": "code-ratchet",
+			"properties": {
+				"codeRatchet.runOnSave": {
+					"type": "boolean",
+					"default": true,
+					"description": "Score a file each time it is saved."
+				},
+				"codeRatchet.nodePath": {
+					"type": "string",
+					"default": "node",
+					"description": "The Node.js executable used to run code-ratchet."
+				},
+				"codeRatchet.cliPath": {
+					"type": "string",
+					"default": "",
+					"description": "Path to code-ratchet's dist/cli.js. Empty: the project's node_modules/code-ratchet."
+				}
+			}
+		}
+	},
+	"scripts": {
+		"build": "tsc -p tsconfig.build.json",
+		"typecheck": "tsc -p tsconfig.json",
+		"test": "vitest run",
+		"e2e": "pnpm build && tsc -p tsconfig.e2e.json && node out-e2e/test/e2e/run.js",
+		"package": "pnpm build && vsce package --no-dependencies --out code-ratchet.vsix",
+		"check": "pnpm typecheck && pnpm test && pnpm package"
+	},
+	"devDependencies": {
+		"@types/node": "^26.6.11",
+		"@types/vscode": "1.90.0",
+		"@vscode/test-electron": "^3.1.0",
+		"@vscode/vsce": "^4.1.1",
+		"typescript": "^7.0.2",
+		"vitest": "^5.1.2"
+	}
+}
