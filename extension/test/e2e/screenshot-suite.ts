@@ -1,7 +1,7 @@
 // Runs inside VS Code for screenshot.ts: opens the sidebar with the failing file expanded, puts
 // the cursor on a finding with its hover showing, and captures the window.
 import { execFileSync } from "node:child_process";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import * as vscode from "vscode";
 import type { Api } from "../../src/extension.ts";
@@ -42,9 +42,19 @@ function shot(mode: "resize" | "capture", env: ShotEnv): string {
 		.trim();
 }
 
-async function openSidebar(): Promise<void> {
+async function extensionApi(): Promise<Api | undefined> {
 	const extension = vscode.extensions.getExtension<Api>("johanpearson.code-ratchet-vscode");
-	const api = extension?.isActive ? extension.exports : await extension?.activate();
+	return extension?.isActive ? extension.exports : await extension?.activate();
+}
+
+function workspaceFolder(): vscode.WorkspaceFolder {
+	const folder = vscode.workspace.workspaceFolders?.[0];
+	if (!folder) throw new Error("No workspace folder");
+	return folder;
+}
+
+async function openSidebar(): Promise<void> {
+	const api = await extensionApi();
 	await vscode.commands.executeCommand("workbench.view.extension.codeRatchet");
 	await api?.listedPaths();
 	await settle();
@@ -56,10 +66,50 @@ async function openSidebar(): Promise<void> {
 	await settle();
 }
 
+/** A draft file, worst first, so the Overview's trend dips and recovers before the picture. */
+const DRAFTS = [
+	`export function rate(a, b, c, d, e, f) {
+	if (a) { if (b) { if (c) { if (d) { return e; } } } }
+	return f;
+}
+`,
+	`export function rate(a: number, b: number): number {
+	if (a > 0) { if (b > 0) { return a * b; } }
+	return 0;
+}
+`,
+	`export function rate(a: number, b: number): number {
+	return a > 0 && b > 0 ? a * b : 0;
+}
+`,
+];
+
+/** Rescoring the repo waits 3 s for more changes, then takes a moment. */
+const RESCORED_MS = 6000;
+
+/**
+ * Writes each draft, then deletes it, waiting each time for the whole-repo rescore, which adds a
+ * point to the trend.
+ */
+async function buildTrend(): Promise<void> {
+	const api = await extensionApi();
+	// The first whole-repo list is the trend's first point.
+	await api?.listedPaths();
+	const folder = workspaceFolder();
+	const draft = join(folder.uri.fsPath, "src", "rate.ts");
+	const rescored = () => new Promise((done) => setTimeout(done, RESCORED_MS));
+	for (const text of DRAFTS) {
+		writeFileSync(draft, text);
+		await rescored();
+	}
+	// Without the draft, the codebase is back below main, as invoice.ts got worse.
+	rmSync(draft);
+	await rescored();
+}
+
 /** Opens the file with the cursor on the target and the finding's hover showing. */
 async function hoverAt(target: Target): Promise<void> {
-	const folder = vscode.workspace.workspaceFolders?.[0];
-	if (!folder) throw new Error("No workspace folder");
+	const folder = workspaceFolder();
 	const uri = vscode.Uri.file(join(folder.uri.fsPath, target.file));
 	const editor = await vscode.window.showTextDocument(uri);
 	for (let i = 0; i < 30 && !vscode.languages.getDiagnostics(uri).length; i++) await settle();
@@ -76,6 +126,7 @@ export async function run(): Promise<void> {
 	mkdirSync(dirname(env.out), { recursive: true });
 	shot("resize", env);
 	await settle();
+	await buildTrend();
 	await openSidebar();
 	await vscode.commands.executeCommand("notifications.clearAll");
 	// The cursor on `total`, whose nesting finding is reported on its first line.

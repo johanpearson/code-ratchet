@@ -8,6 +8,7 @@ import { check, NotInstalledError, type RunnerSettings } from "./runner.ts";
 import { applyStatus, type Scored } from "./status-bar.ts";
 import { toDiagnostics } from "./vscode-diagnostics.ts";
 import { onDisk } from "./vscode-disk.ts";
+import { registerGraphics } from "./vscode-graphics.ts";
 import { type RatchetTree, registerSidebar, SCORED_LANGUAGES } from "./vscode-sidebar.ts";
 import { watchScoredFiles } from "./vscode-watch.ts";
 
@@ -120,6 +121,7 @@ export function activate(context: vscode.ExtensionContext): Api {
 		showOutput: () => state.output.show(),
 	});
 	state.tree = tree;
+	registerGraphics(context, tree);
 	for (const document of vscode.workspace.textDocuments) void checkDocument(state, document);
 	return { listedPaths: () => tree.listedPaths() };
 }

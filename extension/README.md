@@ -2,13 +2,15 @@
 
 Shows [code-ratchet](https://github.com/johanpearson/code-ratchet) findings in the editor while you work.
 
-![The sidebar lists the files below 10, a function's nesting finding shows in a hover, and the status bar shows the file's score](https://raw.githubusercontent.com/johanpearson/code-ratchet/main/docs/images/vscode.png)
+![VS Code with the code-ratchet extension: the Overview shows the codebase score, 9.72, in a red ring, 0.06 below main, with its trend and how the files score; the Files list shows a file that got worse; a function's nesting finding shows in a hover; and the status bar shows the codebase score and the file's score, 9.7, down from 10 on main](https://raw.githubusercontent.com/johanpearson/code-ratchet/main/docs/images/vscode.png)
 
 - Each finding is shown at its line. Files that got worse than on the base, or new files below 10, get warnings. Other files below 10 get information markers.
-- The status bar shows the file's score, and its score on the base when that is different. Click it to open the Problems panel.
+- The status bar shows the codebase score, with an arrow when it is lower or higher than on the base, and the open file's score, with its score on the base when that is different. Click the codebase score to open the Overview, and the file's score to open the Problems panel.
 - A file is scored when you open it and each time you save it.
-- The code-ratchet icon in the activity bar opens the **Scores** view. It shows the codebase score next to its score on the base, then groups the files: **Got worse**, **Improved** (changed files that score higher than on the base), and **Below 10**, worst first. Expand a file to see its findings, and click one to go to its line. The icon counts the files that got worse.
-- Files are rescored when they change on disk, whatever changed them: a save, a git checkout, or a tool run in the terminal. Build output that git ignores is skipped.
+- The code-ratchet icon in the activity bar opens two views. **Overview** shows the codebase score as a ring, how it compares with the base, its trend over the last runs, and how many files score 10, pass, or fall below the threshold. The ring pulses red when a file gets worse or the score falls, and green when it gets better.
+- **Files** groups the files: **Got worse**, **Improved** (changed files that score higher than on the base), and **Below 10**, worst first. Expand a file to see its findings, and click one to go to its line. The icon counts the files that got worse.
+- In the Explorer, files that got worse are marked ▼ in red and files that improved ▲ in green, and so are the folders that hold them.
+- Files are rescored when they change on disk, whatever changed them: a save, a git checkout, or a tool run in the terminal. Build output that git ignores is skipped. A few seconds later the whole repo is scored again, so the codebase score catches up.
 
 ## Requirements
 

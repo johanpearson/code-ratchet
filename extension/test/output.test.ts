@@ -29,6 +29,7 @@ describe("parseOutput", () => {
 			below: [],
 			codebase: null,
 			codebaseOnBase: null,
+			counts: null,
 		});
 	});
 
@@ -39,6 +40,19 @@ describe("parseOutput", () => {
 		const codebaseAtBase = { source: { files: 2, weighted: 9.5, mean: 9.5, atTen: 1 } };
 		const result = parseOutput(JSON.stringify({ ...json, below, codebase, codebaseAtBase }));
 		expect(result).toMatchObject({ below, codebase: 9.25, codebaseOnBase: 9.5 });
+		expect(result.counts).toEqual({ files: 2, atTen: 1 });
+	});
+
+	it("counts sources and tests together", () => {
+		const json = JSON.parse(output([]));
+		const codebase = {
+			source: { files: 3, weighted: 9, mean: 9, atTen: 2 },
+			tests: { files: 4, weighted: 10, mean: 10, atTen: 4 },
+		};
+		expect(parseOutput(JSON.stringify({ ...json, codebase })).counts).toEqual({
+			files: 7,
+			atTen: 6,
+		});
 	});
 
 	it.each([

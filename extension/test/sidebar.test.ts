@@ -22,6 +22,7 @@ const result = (overrides: Partial<CheckResult>): CheckResult => ({
 	below: [],
 	codebase: null,
 	codebaseOnBase: null,
+	counts: null,
 	...overrides,
 });
 
@@ -75,21 +76,24 @@ describe("sidebarView", () => {
 		});
 	});
 
-	it("compares the codebase with the base, and counts the failing files for the badge", () => {
+	it("leaves the line above the list empty, and counts the failing files for the badge", () => {
 		const checked = result({
 			codebase: 9.25,
 			codebaseOnBase: 9.4,
+			counts: { files: 3, atTen: 1 },
 			files: [changed({ path: "src/a.ts", score: 9.5, passed: false })],
 		});
-		expect(sidebarView(checked)).toMatchObject({
-			message: "Codebase 9.25, 9.4 on origin/main",
-			badge: 1,
-		});
+		expect(sidebarView(checked)).toMatchObject({ message: "", badge: 1 });
 	});
 
-	it("shows the codebase alone when it is the same on the base", () => {
-		const checked = result({ codebase: 10, codebaseOnBase: 10 });
-		expect(sidebarView(checked).message).toBe("Codebase 10");
+	it("says so when every file passes", () => {
+		const checked = result({ codebase: 10, codebaseOnBase: 10, counts: { files: 4, atTen: 4 } });
+		expect(sidebarView(checked).message).toBe("All 4 files score 10 or more");
+	});
+
+	it("counts the files below the threshold without a full list", () => {
+		const checked = result({ below: [{ path: "src/a.ts", score: 9 }] });
+		expect(sidebarView(checked).message).toBe("1 below 10");
 	});
 });
 

@@ -39,10 +39,13 @@ interface FindingNode {
 type Node = GroupNode | FileNode | FindingNode;
 
 /** The last whole-repo list, patched as single files are rescored. */
-interface Listing {
+export interface Listing {
 	root: string;
 	result: CheckResult;
 }
+
+/** After files change on disk, how long to wait for more changes before scoring the repo again. */
+const REFRESH_DELAY_MS = 3000;
 
 /** Which welcome text shows when the list is empty; `when` clauses in package.json read it. */
 type ViewState = "loading" | "ready" | "notInstalled" | "error";
@@ -122,9 +125,13 @@ function findingTreeItem(node: FindingNode): vscode.TreeItem {
 export class RatchetTree implements vscode.TreeDataProvider<Node> {
 	private readonly changed = new vscode.EventEmitter<void>();
 	readonly onDidChangeTreeData = this.changed.event;
+	private readonly listed = new vscode.EventEmitter<Listing>();
+	/** A new list, or the last one with a rescored file in it. */
+	readonly onDidChangeListing = this.listed.event;
 	view: vscode.TreeView<Node> | undefined;
 	private listing: Listing | undefined;
 	private loading: Promise<Listing | undefined> | undefined;
+	private refreshTimer: ReturnType<typeof setTimeout> | undefined;
 
 	constructor(private readonly host: SidebarHost) {
 		setState("loading");
@@ -135,12 +142,32 @@ export class RatchetTree implements vscode.TreeDataProvider<Node> {
 		void this.load().then(() => this.changed.fire());
 	}
 
+	/**
+	 * Scores the whole repo once files stop changing, so the codebase score catches up with
+	 * edits; until then, update() keeps the list current.
+	 */
+	refreshSoon(): void {
+		clearTimeout(this.refreshTimer);
+		this.refreshTimer = setTimeout(() => this.refresh(), REFRESH_DELAY_MS);
+	}
+
 	/** Puts a freshly scored file in the list, without scoring the repo again. */
 	update(files: FileResult[]): void {
 		if (!this.listing || files.length === 0) return;
 		const result = files.reduce(withFile, this.listing.result);
-		this.listing = { ...this.listing, result };
+		this.setListing({ ...this.listing, result });
 		this.changed.fire();
+	}
+
+	dispose(): void {
+		clearTimeout(this.refreshTimer);
+		this.changed.dispose();
+		this.listed.dispose();
+	}
+
+	private setListing(listing: Listing): void {
+		this.listing = listing;
+		this.listed.fire(listing);
 	}
 
 	getTreeItem(node: Node): vscode.TreeItem {
@@ -180,7 +207,7 @@ export class RatchetTree implements vscode.TreeDataProvider<Node> {
 				repoRoot(folder),
 				list(folder, this.host.settings()),
 			]);
-			this.listing = { root, result };
+			this.setListing({ root, result });
 			setState("ready");
 		} catch (error) {
 			this.fail(error);
@@ -245,6 +272,7 @@ export function registerSidebar(context: vscode.ExtensionContext, host: SidebarH
 	const tree = new RatchetTree(host);
 	tree.view = vscode.window.createTreeView("codeRatchet.files", { treeDataProvider: tree });
 	context.subscriptions.push(
+		tree,
 		tree.view,
 		vscode.commands.registerCommand("codeRatchet.refresh", () => tree.refresh()),
 		vscode.commands.registerCommand("codeRatchet.showOutput", () => host.showOutput()),

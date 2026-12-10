@@ -42,8 +42,10 @@ export async function onDisk(host: DiskHost, changes: DiskChanges): Promise<void
 	try {
 		const paths = await relevantPaths(folder, changes);
 		await Promise.all(takeOpen(paths).map((document) => host.checkDocument(document)));
-		if (changes.deleted) host.tree.refresh();
-		else await rescoreClosed(host, folder, paths);
+		if (changes.deleted) return host.tree.refresh();
+		await rescoreClosed(host, folder, paths);
+		// The codebase score needs every file's size, so only a whole-repo run updates it.
+		host.tree.refreshSoon();
 	} catch (error) {
 		host.report(error);
 	}

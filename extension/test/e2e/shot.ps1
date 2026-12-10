@@ -32,15 +32,20 @@ if ($Mode -eq "resize") {
 	[Win]::SetForegroundWindow($h) | Out-Null
 	exit 0
 }
-# The frame without the invisible resize border.
-$r = New-Object Win+RECT
-[Win]::DwmGetWindowAttribute($h, 9, [ref]$r, 16) | Out-Null
-$w = $r.Right - $r.Left; $ht = $r.Bottom - $r.Top
-$bmp = New-Object System.Drawing.Bitmap $w, $ht
-$g = [System.Drawing.Graphics]::FromImage($bmp)
-[Win]::SetForegroundWindow($h) | Out-Null
-Start-Sleep -Milliseconds 300
-$g.CopyFromScreen($r.Left, $r.Top, 0, 0, $bmp.Size)
+# PrintWindow draws the window itself, so other windows on top of it don't end up in the picture.
+# It draws the whole window rectangle; the crop keeps the frame without the invisible resize border.
+$whole = New-Object Win+RECT
+[Win]::GetWindowRect($h, [ref]$whole) | Out-Null
+$frame = New-Object Win+RECT
+[Win]::DwmGetWindowAttribute($h, 9, [ref]$frame, 16) | Out-Null
+$full = New-Object System.Drawing.Bitmap ($whole.Right - $whole.Left), ($whole.Bottom - $whole.Top)
+$g = [System.Drawing.Graphics]::FromImage($full)
+$hdc = $g.GetHdc()
+[Win]::PrintWindow($h, $hdc, 2) | Out-Null  # 2: PW_RENDERFULLCONTENT, needed for Chromium windows
+$g.ReleaseHdc($hdc)
 $g.Dispose()
+$w = $frame.Right - $frame.Left; $ht = $frame.Bottom - $frame.Top
+$crop = New-Object System.Drawing.Rectangle ($frame.Left - $whole.Left), ($frame.Top - $whole.Top), $w, $ht
+$bmp = $full.Clone($crop, $full.PixelFormat)
 $bmp.Save($Out, [System.Drawing.Imaging.ImageFormat]::Png)
 Write-Output "$Out ${w}x$ht"

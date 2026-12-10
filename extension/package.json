@@ -66,8 +66,14 @@
 		"views": {
 			"codeRatchet": [
 				{
+					"type": "webview",
+					"id": "codeRatchet.overview",
+					"name": "Overview",
+					"contextualTitle": "code-ratchet"
+				},
+				{
 					"id": "codeRatchet.files",
-					"name": "Scores",
+					"name": "Files",
 					"contextualTitle": "code-ratchet"
 				}
 			]
