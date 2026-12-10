@@ -1,18 +1,17 @@
 import { describe, expect, it } from "vitest";
+import { withFile } from "../src/list-patch.ts";
 import type { CheckResult, FileResult } from "../src/output.ts";
 import { sidebarView } from "../src/sidebar.ts";
 import { findingEntries } from "../src/sidebar-findings.ts";
 
-const changed = ({
+type Change = Pick<FileResult, "path" | "score" | "passed"> & { baseScore?: number };
+
+const changed = ({ path, score, passed, baseScore = 10 }: Change): FileResult => ({
 	path,
 	score,
+	baseScore,
 	passed,
-}: Pick<FileResult, "path" | "score" | "passed">): FileResult => ({
-	path,
-	score,
-	baseScore: 10,
-	passed,
-	problem: passed ? null : `${path} scores ${score}, down from 10 on main`,
+	problem: passed ? null : `${path} scores ${score}, down from ${baseScore} on main`,
 	findings: [],
 });
 
@@ -22,38 +21,46 @@ const result = (overrides: Partial<CheckResult>): CheckResult => ({
 	files: [],
 	below: [],
 	codebase: null,
+	codebaseOnBase: null,
 	...overrides,
 });
 
-const paths = (checked: CheckResult) =>
-	sidebarView(checked).files.map(({ file }) => [file.path, file.failing]);
+/** Each group's kind and its files' paths. */
+const grouped = (checked: CheckResult) =>
+	sidebarView(checked).groups.map((group) => [
+		group.kind,
+		group.files.map(({ file }) => file.path),
+	]);
 
 describe("sidebarView", () => {
-	it("puts failing files first, then the rest worst first", () => {
+	it("groups files that got worse, files that improved, and the rest below 10, worst first", () => {
 		const checked = result({
-			files: [changed({ path: "src/worse.ts", score: 9.5, passed: false })],
+			files: [
+				changed({ path: "src/worse.ts", score: 9.5, passed: false }),
+				changed({ path: "src/better.ts", score: 9.8, passed: true, baseScore: 9 }),
+				changed({ path: "src/fixed.ts", score: 10, passed: true, baseScore: 8 }),
+				changed({ path: "src/same.ts", score: 10, passed: true }),
+			],
 			below: [
 				{ path: "src/ok.ts", score: 9 },
 				{ path: "src/bad.ts", score: 7 },
 				{ path: "src/worse.ts", score: 9.5 },
+				{ path: "src/better.ts", score: 9.8 },
 			],
 		});
-		expect(paths(checked)).toEqual([
-			["src/worse.ts", true],
-			["src/bad.ts", false],
-			["src/ok.ts", false],
+		expect(grouped(checked)).toEqual([
+			["worse", ["src/worse.ts"]],
+			["improved", ["src/better.ts", "src/fixed.ts"]],
+			["below", ["src/bad.ts", "src/ok.ts"]],
 		]);
 	});
 
-	it("keeps a failing file that is above a lower threshold", () => {
+	it("keeps a failing file that is above a lower threshold, and leaves out empty groups", () => {
 		const checked = result({
 			threshold: 8,
-			files: [
-				changed({ path: "src/a.ts", score: 9.9, passed: false }),
-				changed({ path: "src/b.ts", score: 10, passed: true }),
-			],
+			files: [changed({ path: "src/a.ts", score: 9.9, passed: false })],
 		});
-		expect(paths(checked)).toEqual([["src/a.ts", true]]);
+		expect(grouped(checked)).toEqual([["worse", ["src/a.ts"]]]);
 	});
 
 	it("shows a changed file's score with its score on the base", () => {
@@ -61,26 +68,45 @@ describe("sidebarView", () => {
 			files: [changed({ path: "src/a.ts", score: 9.5, passed: false })],
 			below: [{ path: "src/a.ts", score: 9.5 }],
 		});
-		expect(sidebarView(checked).files[0]?.item).toEqual({
+		expect(sidebarView(checked).groups[0]?.files[0]?.item).toEqual({
 			label: "src/a.ts",
 			description: "9.5, was 10",
 			tooltip: "src/a.ts scores 9.5, down from 10 on main",
 		});
 	});
 
-	it("sums up the codebase and counts the failing files for the badge", () => {
+	it("compares the codebase with the base, and counts the failing files for the badge", () => {
 		const checked = result({
 			codebase: 9.25,
+			codebaseOnBase: 9.4,
 			files: [changed({ path: "src/a.ts", score: 9.5, passed: false })],
-			below: [
-				{ path: "src/a.ts", score: 9.5 },
-				{ path: "src/b.ts", score: 9 },
-			],
 		});
 		expect(sidebarView(checked)).toMatchObject({
-			message: "Codebase 9.25 · 2 files below 10",
+			message: "Codebase 9.25, 9.4 on origin/main",
 			badge: 1,
 		});
+	});
+
+	it("shows the codebase alone when it is the same on the base", () => {
+		const checked = result({ codebase: 10, codebaseOnBase: 10 });
+		expect(sidebarView(checked).message).toBe("Codebase 10");
+	});
+});
+
+describe("withFile", () => {
+	it("replaces a rescored file in the list and moves it in or out of the files below 10", () => {
+		const before = result({
+			files: [changed({ path: "src/a.ts", score: 9, passed: false })],
+			below: [
+				{ path: "src/a.ts", score: 9 },
+				{ path: "src/b.ts", score: 8 },
+			],
+		});
+		const fixed = withFile(before, changed({ path: "src/a.ts", score: 10, passed: true }));
+		expect(fixed.files.map((file) => file.score)).toEqual([10]);
+		expect(fixed.below).toEqual([{ path: "src/b.ts", score: 8 }]);
+		const broken = withFile(fixed, changed({ path: "src/c.ts", score: 7, passed: false }));
+		expect(broken.below.map((file) => file.path)).toEqual(["src/c.ts", "src/b.ts"]);
 	});
 });
 

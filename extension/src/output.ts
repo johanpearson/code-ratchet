@@ -31,6 +31,8 @@ export interface CheckResult {
 	below: FileBelow[];
 	/** The source files' score weighted by lines; only with `--list` over the whole repo. */
 	codebase: number | null;
+	/** The same at the merge base; only with `--list`. */
+	codebaseOnBase: number | null;
 }
 
 /** The CLI's output could not be read: a different version, or not code-ratchet at all. */
@@ -66,8 +68,7 @@ function isFileResult(value: unknown): value is FileResult {
 
 const isBelow = (value: unknown): value is FileBelow => hasShape(value, BELOW);
 
-function codebaseScore(json: Record<string, unknown>): number | null {
-	const codebase = json.codebase;
+function codebaseScore(codebase: unknown): number | null {
 	if (!isObject(codebase) || !isObject(codebase.source)) return null;
 	const weighted = codebase.source.weighted;
 	return typeof weighted === "number" ? weighted : null;
@@ -102,6 +103,7 @@ export function parseOutput(stdout: string): CheckResult {
 		threshold: Number(json.threshold),
 		files: arrayOf(json.files, isFileResult, "file"),
 		below: arrayOf(json.below, isBelow, "list"),
-		codebase: codebaseScore(json),
+		codebase: codebaseScore(json.codebase),
+		codebaseOnBase: codebaseScore(json.codebaseAtBase),
 	};
 }

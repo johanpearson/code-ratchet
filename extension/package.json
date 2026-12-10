@@ -67,7 +67,7 @@
 			"codeRatchet": [
 				{
 					"id": "codeRatchet.files",
-					"name": "Files below 10",
+					"name": "Scores",
 					"contextualTitle": "code-ratchet"
 				}
 			]
@@ -122,7 +122,7 @@
 				"codeRatchet.runOnSave": {
 					"type": "boolean",
 					"default": true,
-					"description": "Score a file each time it is saved."
+					"description": "Score files when they are saved or change on disk, such as after a git checkout."
 				},
 				"codeRatchet.nodePath": {
 					"type": "string",

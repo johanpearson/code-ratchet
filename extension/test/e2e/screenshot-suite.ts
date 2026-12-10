@@ -49,7 +49,9 @@ async function openSidebar(): Promise<void> {
 	await api?.listedPaths();
 	await settle();
 	await vscode.commands.executeCommand("codeRatchet.files.focus");
+	// The first row is the "Got worse" group, open already; the file under it shows its findings.
 	await vscode.commands.executeCommand("list.focusFirst");
+	await vscode.commands.executeCommand("list.focusDown");
 	await vscode.commands.executeCommand("list.expand");
 	await settle();
 }
