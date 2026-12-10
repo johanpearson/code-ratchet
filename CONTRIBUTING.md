@@ -9,7 +9,7 @@ A change to a rule or a limit changes scores in every project that upgrades. Use
 
 ## Screenshots
 
-`docs/images/vscode.png` is taken by a script. On Windows, run `pnpm build`, then `pnpm --filter code-ratchet-vscode screenshot`. It opens VS Code on a small demo repo, arranges the window and saves the picture. Don't touch the window while it runs. Retake it when the extension's look changes.
+`docs/images/vscode.png` is taken by a script. On Windows, run `pnpm build`, then `pnpm --filter code-ratchet-vscode screenshot`. It opens VS Code on a small demo repo, edits a file a few times so the Overview has a trend, arranges the window and saves the picture. It takes about half a minute. Other windows may cover it, but don't move or resize it. Retake it when the extension's look changes.
 
 ## Releasing
 

@@ -30,7 +30,7 @@ export interface SidebarGroup {
 export interface SidebarView {
 	/** Only the groups that have files. */
 	groups: SidebarGroup[];
-	/** The line above the list: the codebase score, and how it compares with the base. */
+	/** The line above the list, empty when the list speaks for itself. */
 	message: string;
 	/** The count on the activity bar icon: the files that fail the ratchet. */
 	badge: number;
@@ -106,12 +106,14 @@ function group(kind: GroupKind, files: SidebarFile[], result: CheckResult): Side
 	};
 }
 
-function viewMessage(result: CheckResult): string {
-	const { codebase, codebaseOnBase, base } = result;
-	if (codebase === null) return `${result.below.length} below ${result.threshold}`;
-	const now = `Codebase ${formatScore(codebase)}`;
-	if (codebaseOnBase === null || formatScore(codebaseOnBase) === formatScore(codebase)) return now;
-	return `${now}, ${formatScore(codebaseOnBase)} on ${base}`;
+/**
+ * The line above the list. The Overview panel shows the codebase score, so with a full list the
+ * line only says when no file is listed; without one it counts the files below the threshold.
+ */
+function viewMessage(result: CheckResult, listed: number): string {
+	const { counts, threshold } = result;
+	if (!counts) return `${result.below.length} below ${threshold}`;
+	return listed === 0 ? `All ${counts.files} files score ${formatScore(threshold)} or more` : "";
 }
 
 export function sidebarView(result: CheckResult): SidebarView {
@@ -128,7 +130,7 @@ export function sidebarView(result: CheckResult): SidebarView {
 		.filter((g) => g.files.length > 0);
 	return {
 		groups,
-		message: viewMessage(result),
+		message: viewMessage(result, files.length),
 		badge: files.filter((file) => file.failing).length,
 	};
 }

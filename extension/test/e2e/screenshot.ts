@@ -58,6 +58,48 @@ const REPORT = `export function summarize(rows, columns, filter, sort, limit, fo
 }
 `;
 
+/**
+ * A clean file at 10. The codebase score is weighted by lines, so without it the lines added to
+ * invoice.ts would lift the average above report.js and the picture would show a rise.
+ */
+const CART = `import type { Line } from "./invoice";
+
+export class Cart {
+	private readonly lines: Line[] = [];
+
+	constructor(readonly currency: string) {}
+
+	add(line: Line): void {
+		this.lines.push(line);
+	}
+
+	remove(index: number): void {
+		this.lines.splice(index, 1);
+	}
+
+	count(): number {
+		return this.lines.reduce((count, line) => count + line.quantity, 0);
+	}
+
+	isEmpty(): boolean {
+		return this.lines.length === 0;
+	}
+
+	taxable(): Line[] {
+		return this.lines.filter((line) => line.taxable);
+	}
+
+	largest(): Line | undefined {
+		const cost = (line: Line) => line.price * line.quantity;
+		return [...this.lines].sort((a, b) => cost(b) - cost(a))[0];
+	}
+
+	clear(): void {
+		this.lines.length = 0;
+	}
+}
+`;
+
 /** VS Code settings for a clean, light picture. */
 const SETTINGS = {
 	"codeRatchet.cliPath": join(repoRoot, "dist", "cli.js"),
@@ -89,6 +131,7 @@ function demoRepo(): string {
 	writeFileSync(join(root, "code-ratchet.config.json"), JSON.stringify({ base: "main" }));
 	writeFileSync(join(root, "src", "invoice.ts"), INVOICE);
 	writeFileSync(join(root, "src", "report.js"), REPORT);
+	writeFileSync(join(root, "src", "cart.ts"), CART);
 	git("add", ".");
 	git("commit", "-q", "-m", "base");
 	writeFileSync(join(root, "src", "invoice.ts"), INVOICE + TOTAL);

@@ -1,0 +1,183 @@
+/* The Overview panel. Colours come from the VS Code theme. */
+body {
+	padding: 0 14px 12px;
+	color: var(--vscode-foreground);
+	font-family: var(--vscode-font-family);
+	font-size: var(--vscode-font-size);
+	--good: var(--vscode-charts-green);
+	--bad: var(--vscode-charts-red);
+	--muted: var(--vscode-descriptionForeground);
+	--track: var(--vscode-editorWidget-border, rgba(128, 128, 128, 0.25));
+}
+/* #overview sets display, so it needs the id to be hidden. */
+[hidden],
+#overview[hidden] {
+	display: none;
+}
+#overview {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	padding-top: 6px;
+}
+#overview {
+	--tone: var(--good);
+}
+#overview[data-tone="worse"] {
+	--tone: var(--bad);
+}
+.head {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+}
+.ring {
+	position: relative;
+	width: 84px;
+	height: 84px;
+	flex-shrink: 0;
+	border-radius: 50%;
+}
+.ring svg {
+	transform: rotate(-90deg);
+}
+.ring circle {
+	fill: none;
+	stroke-width: 8;
+}
+#ring-track {
+	stroke: var(--track);
+}
+#ring-value {
+	stroke: var(--tone);
+	stroke-linecap: round;
+	stroke-dasharray: 0 214;
+	transition:
+		stroke-dasharray 0.7s ease,
+		stroke 0.4s;
+}
+#score {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 22px;
+	font-weight: 600;
+}
+.facts {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+#change {
+	align-self: flex-start;
+	padding: 2px 8px;
+	border-radius: 10px;
+	font-size: 12px;
+	font-weight: 600;
+	color: var(--muted);
+	background: var(--track);
+}
+#overview[data-tone="worse"] #change {
+	color: var(--bad);
+}
+#overview[data-tone="better"] #change {
+	color: var(--good);
+}
+#summary,
+.caption,
+#trend-note,
+#empty {
+	color: var(--muted);
+	font-size: 12px;
+}
+.section {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+.trend {
+	width: 100%;
+	height: 48px;
+}
+#trend-line {
+	fill: none;
+	stroke: var(--vscode-charts-blue);
+	stroke-width: 2;
+	stroke-linejoin: round;
+	vector-effect: non-scaling-stroke;
+}
+#trend-base {
+	stroke: var(--muted);
+	stroke-dasharray: 3 3;
+	vector-effect: non-scaling-stroke;
+}
+.bucket {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-size: 12px;
+}
+.bucket .label {
+	width: 44px;
+	color: var(--muted);
+}
+.bucket .track {
+	flex-grow: 1;
+	height: 8px;
+	border-radius: 4px;
+	background: var(--track);
+}
+.bucket .bar {
+	display: block;
+	height: 8px;
+	border-radius: 4px;
+	background: var(--good);
+	transition: width 0.6s ease;
+}
+.bucket[data-kind="pass"] .bar {
+	background: var(--vscode-charts-yellow);
+}
+.bucket[data-kind="below"] .bar {
+	background: var(--bad);
+}
+.bucket .count {
+	width: 32px;
+	text-align: right;
+}
+@keyframes pulse {
+	30% {
+		transform: scale(1.1);
+	}
+	60% {
+		transform: scale(0.97);
+	}
+}
+@keyframes glow {
+	40% {
+		box-shadow: 0 0 0 6px color-mix(in srgb, var(--flash) 35%, transparent);
+	}
+}
+.pulse-worse {
+	--flash: var(--bad);
+}
+.pulse-better {
+	--flash: var(--good);
+}
+.pulse-worse .ring,
+.pulse-better .ring {
+	animation:
+		pulse 0.6s ease,
+		glow 1.2s ease 2;
+}
+@media (prefers-reduced-motion: reduce) {
+	#ring-value,
+	.bucket .bar {
+		transition: none;
+	}
+	.pulse-worse .ring,
+	.pulse-better .ring {
+		animation: none;
+	}
+}

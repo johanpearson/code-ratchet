@@ -33,6 +33,14 @@ export interface CheckResult {
 	codebase: number | null;
 	/** The same at the merge base; only with `--list`. */
 	codebaseOnBase: number | null;
+	/** How many files were scored, sources and tests; only with `--list`. */
+	counts: FileCounts | null;
+}
+
+export interface FileCounts {
+	files: number;
+	/** The files that score 10. */
+	atTen: number;
 }
 
 /** The CLI's output could not be read: a different version, or not code-ratchet at all. */
@@ -74,6 +82,23 @@ function codebaseScore(codebase: unknown): number | null {
 	return typeof weighted === "number" ? weighted : null;
 }
 
+function countOf(part: unknown): FileCounts | null {
+	if (!isObject(part)) return null;
+	const { files, atTen } = part;
+	return typeof files === "number" && typeof atTen === "number" ? { files, atTen } : null;
+}
+
+const NO_FILES: FileCounts = { files: 0, atTen: 0 };
+
+/** Sources and tests together, as the sidebar lists both. */
+function fileCounts(codebase: unknown): FileCounts | null {
+	if (!isObject(codebase)) return null;
+	const source = countOf(codebase.source);
+	const tests = countOf(codebase.tests) ?? NO_FILES;
+	if (!source) return null;
+	return { files: source.files + tests.files, atTen: source.atTen + tests.atTen };
+}
+
 function parseJson(stdout: string): unknown {
 	try {
 		return JSON.parse(stdout);
@@ -105,5 +130,6 @@ export function parseOutput(stdout: string): CheckResult {
 		below: arrayOf(json.below, isBelow, "list"),
 		codebase: codebaseScore(json.codebase),
 		codebaseOnBase: codebaseScore(json.codebaseAtBase),
+		counts: fileCounts(json.codebase),
 	};
 }

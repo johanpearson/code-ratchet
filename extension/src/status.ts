@@ -1,5 +1,6 @@
 // The status bar text for a scored file. No `vscode` import, so it is unit tested.
 import type { CheckResult, FileResult } from "./output.ts";
+import type { Overview } from "./overview.ts";
 
 export interface StatusSpec {
 	text: string;
@@ -33,5 +34,18 @@ export function statusFor(file: FileResult, result: Pick<CheckResult, "base">): 
 		text: label(file, result.base),
 		tooltip: tooltip(file, result.base),
 		failing: !file.passed,
+	};
+}
+
+/** The codebase item beside the file's score: the score, and how it moved against the base. */
+export function codebaseStatusFor(overview: Overview): StatusSpec {
+	const arrow = { worse: " $(arrow-down)", better: " $(arrow-up)", same: "" }[overview.tone];
+	const lines = [`code-ratchet: the codebase scores ${formatScore(overview.score)} of 10`];
+	if (overview.change) lines.push(overview.change);
+	lines.push(overview.summary);
+	return {
+		text: `$(graph) Codebase ${formatScore(overview.score)}${arrow}`,
+		tooltip: lines.join("\n"),
+		failing: false,
 	};
 }
