@@ -26,13 +26,24 @@ describe("parseOutput", () => {
 			base: "origin/main",
 			threshold: 10,
 			files: [failing],
+			below: [],
+			codebase: null,
 		});
+	});
+
+	it("reads the list and the codebase score from --list", () => {
+		const json = JSON.parse(output([]));
+		const below = [{ path: "src/b.ts", score: 8.5 }];
+		const codebase = { source: { files: 2, weighted: 9.25, mean: 9.25, atTen: 1 } };
+		const result = parseOutput(JSON.stringify({ ...json, below, codebase }));
+		expect(result).toMatchObject({ below, codebase: 9.25 });
 	});
 
 	it.each([
 		["text output", "Code ratchet: no file got worse."],
 		["another schema", JSON.stringify({ schemaVersion: 2, files: [] })],
 		["a malformed finding", output([{ ...failing, findings: [{ rule: 1 }] }])],
+		["a malformed list", JSON.stringify({ ...JSON.parse(output([])), below: [{ path: 1 }] })],
 	])("rejects %s", (_, stdout) => {
 		expect(() => parseOutput(stdout)).toThrow(OutputError);
 	});

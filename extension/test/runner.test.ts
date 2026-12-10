@@ -1,9 +1,10 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
-import { check, findCli, NotInstalledError } from "../src/runner.ts";
+import { repoRoot } from "../src/git.ts";
+import { check, findCli, list, NotInstalledError } from "../src/runner.ts";
 
 // The real CLI from this repo, run from source, against a temporary git repo.
 // Vitest runs from the extension folder.
@@ -43,6 +44,21 @@ describe("check", () => {
 	it("rejects with the CLI's message when it cannot run", async () => {
 		const settings = { node: process.execPath, cli };
 		await expect(check({ cwd: tmpdir(), files: [] }, settings)).rejects.toThrow();
+	});
+});
+
+describe("list", () => {
+	it("lists the files below the threshold with the codebase score", async () => {
+		const result = await list(root, { node: process.execPath, cli });
+		expect(result.below).toEqual([{ path: "a.ts", score: expect.any(Number) }]);
+		expect(result.codebase).toBeLessThan(10);
+	});
+});
+
+describe("repoRoot", () => {
+	it("finds the repo root from a folder inside it", async () => {
+		mkdirSync(join(root, "sub"), { recursive: true });
+		expect(realpathSync.native(await repoRoot(join(root, "sub")))).toBe(realpathSync.native(root));
 	});
 });
 
