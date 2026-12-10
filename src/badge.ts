@@ -10,15 +10,6 @@ export interface Badge {
 	color: string;
 }
 
-// From the lowest score each colour needs; anything below the last is red.
-const COLOURS: [minimum: number, colour: string][] = [
-	[10, "brightgreen"],
-	[9.5, "green"],
-	[9, "yellowgreen"],
-	[8, "yellow"],
-	[7, "orange"],
-];
-
 /** Rounds down, so 9.996 shows as 9.99 and only a codebase that is all 10 shows 10. */
 function display(score: number): string {
 	// The epsilon keeps 9.2, stored as 9.1999…, from showing as 9.19.
@@ -26,7 +17,21 @@ function display(score: number): string {
 	return floored >= 10 ? "10" : floored.toFixed(2);
 }
 
-const colourFor = (score: number) => COLOURS.find(([minimum]) => score >= minimum)?.[1] ?? "red";
+function colourFor(score: number): string {
+	if (score >= 7) {
+		if (score >= 8) {
+			if (score >= 9) {
+				if (score >= 9.5) {
+					return score >= 10 ? "brightgreen" : "green";
+				}
+				return "yellowgreen";
+			}
+			return "yellow";
+		}
+		return "orange";
+	}
+	return "red";
+}
 
 /** The badge for the source files' score, weighted by lines (the figure the text output leads with). */
 export function badgeFor(source: CodebaseScore): Badge {
