@@ -1,6 +1,7 @@
 // Runs inside VS Code: open a file that fails the ratchet and wait for the extension's warning.
 import { join } from "node:path";
 import * as vscode from "vscode";
+import type { Api } from "../../src/extension.ts";
 
 async function waitFor<T>(read: () => T | undefined, what: string): Promise<T> {
 	for (let attempt = 0; attempt < 60; attempt++) {
@@ -38,9 +39,19 @@ function expectTooManyParameters(diagnostic: vscode.Diagnostic | undefined): voi
 	}
 }
 
+/** The sidebar lists the failing file. */
+async function expectListed(path: string): Promise<void> {
+	const extension = vscode.extensions.getExtension<Api>("johanpearson.code-ratchet-vscode");
+	const api = extension?.isActive ? extension.exports : await extension?.activate();
+	const listed = await api?.listedPaths();
+	if (!listed?.includes(path))
+		throw new Error(`Expected the sidebar to list ${path}, got ${listed}`);
+}
+
 export async function run(): Promise<void> {
 	const uri = workspaceFile("a.ts");
 	await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(uri));
 	const diagnostics = await waitFor(() => ratchetDiagnostics(uri), "code-ratchet diagnostics");
 	expectTooManyParameters(diagnostics[0]);
+	await expectListed("a.ts");
 }

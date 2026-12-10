@@ -6,8 +6,7 @@ import * as vscode from "vscode";
 import { check, NotInstalledError, type RunnerSettings } from "./runner.ts";
 import { applyStatus, type Scored } from "./status-bar.ts";
 import { toDiagnostics } from "./vscode-diagnostics.ts";
-
-const LANGUAGES = new Set(["typescript", "typescriptreact", "javascript", "javascriptreact"]);
+import { registerSidebar, SCORED_LANGUAGES } from "./vscode-sidebar.ts";
 
 interface State {
 	diagnostics: vscode.DiagnosticCollection;
@@ -44,7 +43,7 @@ function report(state: State, error: unknown): void {
 }
 
 async function checkDocument(state: State, document: vscode.TextDocument): Promise<void> {
-	if (!LANGUAGES.has(document.languageId) || document.uri.scheme !== "file") return;
+	if (!SCORED_LANGUAGES.has(document.languageId) || document.uri.scheme !== "file") return;
 	const key = document.uri.toString();
 	try {
 		const result = await check({ cwd: cwdFor(document), files: [document.uri.fsPath] }, settings());
@@ -58,7 +57,12 @@ async function checkDocument(state: State, document: vscode.TextDocument): Promi
 	if (vscode.window.activeTextEditor?.document === document) showStatus(state, document);
 }
 
-export function activate(context: vscode.ExtensionContext): void {
+/** What activate returns; the e2e test reads the sidebar through it. */
+export interface Api {
+	listedPaths(): Promise<string[]>;
+}
+
+export function activate(context: vscode.ExtensionContext): Api {
 	const state: State = {
 		diagnostics: vscode.languages.createDiagnosticCollection("code-ratchet"),
 		status: vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100),
@@ -88,4 +92,10 @@ export function activate(context: vscode.ExtensionContext): void {
 		}),
 	);
 	for (const document of vscode.workspace.textDocuments) void checkDocument(state, document);
+	const tree = registerSidebar(context, {
+		settings,
+		log: (message) => state.output.appendLine(message),
+		showOutput: () => state.output.show(),
+	});
+	return { listedPaths: () => tree.listedPaths() };
 }

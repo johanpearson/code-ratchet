@@ -38,14 +38,13 @@ export function findCli(cwd: string, settings: RunnerSettings): string {
 /** Exit code 1 only means a file failed; the JSON is still complete. */
 const COMPLETE = new Set([0, 1]);
 
-export function check(request: CheckRequest, settings: RunnerSettings): Promise<CheckResult> {
-	const cli = findCli(request.cwd, settings);
-	const args = [cli, "--format", "json", ...request.files.flatMap((file) => ["--file", file])];
+function run(cwd: string, args: string[], settings: RunnerSettings): Promise<CheckResult> {
+	const cli = findCli(cwd, settings);
 	return new Promise((resolve, reject) => {
 		execFile(
 			settings.node,
-			args,
-			{ cwd: request.cwd, maxBuffer: 16 * 1024 * 1024 },
+			[cli, "--format", "json", ...args],
+			{ cwd, maxBuffer: 16 * 1024 * 1024 },
 			(error, stdout, stderr) => {
 				const code = error ? (typeof error.code === "number" ? error.code : -1) : 0;
 				if (!COMPLETE.has(code)) {
@@ -60,4 +59,18 @@ export function check(request: CheckRequest, settings: RunnerSettings): Promise<
 			},
 		);
 	});
+}
+
+/** Scores the given files against the base, changed or not. */
+export function check(request: CheckRequest, settings: RunnerSettings): Promise<CheckResult> {
+	return run(
+		request.cwd,
+		request.files.flatMap((file) => ["--file", file]),
+		settings,
+	);
+}
+
+/** Checks the changed files, and lists every file below the threshold. */
+export function list(cwd: string, settings: RunnerSettings): Promise<CheckResult> {
+	return run(cwd, ["--list"], settings);
 }

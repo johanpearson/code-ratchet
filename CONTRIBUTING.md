@@ -7,6 +7,10 @@
 
 A change to a rule or a limit changes scores in every project that upgrades. Use `feat!:` for it, so it gets its own minor version before 1.0 and a major version after, and describe the effect in the pull request.
 
+## Screenshots
+
+`docs/images/vscode.png` is taken by a script. On Windows, run `pnpm build`, then `pnpm --filter code-ratchet-vscode screenshot`. It opens VS Code on a small demo repo, arranges the window and saves the picture. Don't touch the window while it runs. Retake it when the extension's look changes.
+
 ## Releasing
 
 Releases are automatic. release-please keeps a release pull request open. Merging it tags the version, and CI publishes to npm through trusted publishing, after approval in the `npm` environment.

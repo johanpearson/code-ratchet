@@ -16,10 +16,21 @@ export interface FileResult {
 	findings: Finding[];
 }
 
+/** A file below the threshold, from `--list`. */
+export interface FileBelow {
+	path: string;
+	score: number;
+}
+
 export interface CheckResult {
 	base: string;
 	threshold: number;
+	/** The changed files, or the files given with `--file`. */
 	files: FileResult[];
+	/** The files below the threshold, worst first. */
+	below: FileBelow[];
+	/** The source files' score weighted by lines; only with `--list` over the whole repo. */
+	codebase: number | null;
 }
 
 /** The CLI's output could not be read: a different version, or not code-ratchet at all. */
@@ -40,6 +51,8 @@ function hasShape(value: unknown, shape: Shape): value is Record<string, unknown
 	return Object.entries(shape).every(([key, type]) => typeof value[key] === type);
 }
 
+const BELOW: Shape = { path: "string", score: "number" };
+
 const isFinding = (value: unknown): value is Finding => hasShape(value, FINDING);
 
 const isScoreOrNull = (value: unknown) => value === null || typeof value === "number";
@@ -51,12 +64,28 @@ function isFileResult(value: unknown): value is FileResult {
 	return isScoreOrNull(value.baseScore) && allFindings(value.findings);
 }
 
+const isBelow = (value: unknown): value is FileBelow => hasShape(value, BELOW);
+
+function codebaseScore(json: Record<string, unknown>): number | null {
+	const codebase = json.codebase;
+	if (!isObject(codebase) || !isObject(codebase.source)) return null;
+	const weighted = codebase.source.weighted;
+	return typeof weighted === "number" ? weighted : null;
+}
+
 function parseJson(stdout: string): unknown {
 	try {
 		return JSON.parse(stdout);
 	} catch {
 		throw new OutputError("code-ratchet did not print JSON. Is it version 0.2.0 or later?");
 	}
+}
+
+/** An absent array is empty; one with a malformed item is an error. */
+function arrayOf<T>(value: unknown, isItem: (item: unknown) => item is T, what: string): T[] {
+	const items: unknown[] = Array.isArray(value) ? value : [];
+	if (!items.every(isItem)) throw new OutputError(`code-ratchet printed a malformed ${what}.`);
+	return items;
 }
 
 const isVersionOne = (json: unknown): json is Record<string, unknown> =>
@@ -68,7 +97,11 @@ export function parseOutput(stdout: string): CheckResult {
 	if (!isVersionOne(json)) {
 		throw new OutputError("code-ratchet printed JSON this extension does not understand.");
 	}
-	const files = Array.isArray(json.files) ? json.files : [];
-	if (!files.every(isFileResult)) throw new OutputError("code-ratchet printed a malformed file.");
-	return { base: String(json.base), threshold: Number(json.threshold), files };
+	return {
+		base: String(json.base),
+		threshold: Number(json.threshold),
+		files: arrayOf(json.files, isFileResult, "file"),
+		below: arrayOf(json.below, isBelow, "list"),
+		codebase: codebaseScore(json),
+	};
 }

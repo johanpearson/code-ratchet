@@ -41,8 +41,81 @@
 			{
 				"command": "codeRatchet.checkFile",
 				"title": "code-ratchet: Check this file"
+			},
+			{
+				"command": "codeRatchet.refresh",
+				"title": "Refresh",
+				"category": "code-ratchet",
+				"icon": "$(refresh)"
+			},
+			{
+				"command": "codeRatchet.showOutput",
+				"title": "Show output",
+				"category": "code-ratchet"
 			}
 		],
+		"viewsContainers": {
+			"activitybar": [
+				{
+					"id": "codeRatchet",
+					"title": "code-ratchet",
+					"icon": "images/activity-bar.svg"
+				}
+			]
+		},
+		"views": {
+			"codeRatchet": [
+				{
+					"id": "codeRatchet.files",
+					"name": "Files below 10",
+					"contextualTitle": "code-ratchet"
+				}
+			]
+		},
+		"viewsWelcome": [
+			{
+				"view": "codeRatchet.files",
+				"contents": "Open a folder with a git repo to see its scores.",
+				"when": "workspaceFolderCount == 0"
+			},
+			{
+				"view": "codeRatchet.files",
+				"contents": "Scoring the files…",
+				"when": "workspaceFolderCount > 0 && codeRatchet.view == loading"
+			},
+			{
+				"view": "codeRatchet.files",
+				"contents": "No file is below the threshold. Keep it that way.",
+				"when": "workspaceFolderCount > 0 && codeRatchet.view == ready"
+			},
+			{
+				"view": "codeRatchet.files",
+				"contents": "code-ratchet is not installed in this project.\n[Install instructions](https://github.com/johanpearson/code-ratchet#install)\nOr set codeRatchet.cliPath to its dist/cli.js.",
+				"when": "codeRatchet.view == notInstalled"
+			},
+			{
+				"view": "codeRatchet.files",
+				"contents": "code-ratchet could not run.\n[Show output](command:codeRatchet.showOutput)",
+				"when": "codeRatchet.view == error"
+			}
+		],
+		"menus": {
+			"view/title": [
+				{
+					"command": "codeRatchet.refresh",
+					"when": "view == codeRatchet.files",
+					"group": "navigation"
+				}
+			],
+			"commandPalette": [
+				{
+					"command": "codeRatchet.refresh"
+				},
+				{
+					"command": "codeRatchet.showOutput"
+				}
+			]
+		},
 		"configuration": {
 			"title": "code-ratchet",
 			"properties": {
@@ -69,6 +142,7 @@
 		"typecheck": "tsc -p tsconfig.json",
 		"test": "vitest run",
 		"e2e": "pnpm build && tsc -p tsconfig.e2e.json && node out-e2e/test/e2e/run.js",
+		"screenshot": "pnpm build && tsc -p tsconfig.e2e.json && node out-e2e/test/e2e/screenshot.js",
 		"package": "pnpm build && vsce package --no-dependencies --out code-ratchet.vsix",
 		"check": "pnpm typecheck && pnpm test && pnpm package"
 	},

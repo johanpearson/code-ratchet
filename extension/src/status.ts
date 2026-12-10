@@ -7,20 +7,20 @@ export interface StatusSpec {
 	failing: boolean;
 }
 
-const score = (value: number) => value.toFixed(2).replace(/\.?0+$/, "");
+export const formatScore = (value: number): string => value.toFixed(2).replace(/\.?0+$/, "");
 
 function label(file: FileResult, base: string): string {
 	const icon = file.passed ? "$(pass)" : "$(warning)";
-	const now = `${icon} ${score(file.score)}`;
+	const now = `${icon} ${formatScore(file.score)}`;
 	if (file.baseScore === null || file.baseScore === file.score) return now;
-	return `${now} (${score(file.baseScore)} on ${base})`;
+	return `${now} (${formatScore(file.baseScore)} on ${base})`;
 }
 
 function tooltip(file: FileResult, base: string): string {
 	const before =
-		file.baseScore === null ? `New since ${base}` : `${score(file.baseScore)} on ${base}`;
+		file.baseScore === null ? `New since ${base}` : `${formatScore(file.baseScore)} on ${base}`;
 	const lines = [
-		`code-ratchet: ${score(file.score)} of 10`,
+		`code-ratchet: ${formatScore(file.score)} of 10`,
 		before,
 		...(file.problem ? [`Fails: ${file.problem}`] : []),
 		`${file.findings.length} finding(s)`,
