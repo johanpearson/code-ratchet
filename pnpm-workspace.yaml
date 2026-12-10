@@ -1,2 +1,8 @@
 packages:
   - extension
+
+# @vscode/vsce 4.1.1, the latest, asks for minimatch ^10, and every 10.x has two advisories
+# (globparts amplification, and escape()). 11.x keeps the API vsce uses, so force the fixed
+# version. Remove this once vsce asks for ^11 itself.
+overrides:
+  minimatch: ^11.0.8
