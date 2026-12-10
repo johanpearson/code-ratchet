@@ -1,6 +1,6 @@
 {
 	"name": "code-ratchet",
-	"version": "0.2.1",
+	"version": "0.3.0",
 	"description": "Score each JavaScript and TypeScript file from 1 to 10 and fail CI when a changed file scores lower than on main",
 	"keywords": [
 		"code-quality",
