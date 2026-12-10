@@ -1,5 +1,7 @@
 # code-ratchet
 
+[![code-ratchet](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fjohanpearson%2Fcode-ratchet%2Fbadges%2Fcode-ratchet.json)](https://github.com/johanpearson/code-ratchet)
+
 `code-ratchet` scores each JavaScript and TypeScript file in a git repo from 1 to 10. A file with no findings scores 10. In CI, it fails when a change makes a file score lower than it did on `main`, or adds a file that scores below 10.
 
 You don't keep a baseline file: each change is compared with the commit where its branch left `main`. So scores can only go up, and you can fix the files below 10 one at a time.
@@ -46,6 +48,37 @@ The check needs `main`'s history:
     fetch-depth: 0
 - run: npx code-ratchet --format github
 ```
+
+### Badge
+
+`--format badge` prints a [shields.io endpoint badge](https://shields.io/badges/endpoint-badge) for the codebase score: the source files' score, weighted by lines. Publish it from CI on each push to `main`. This job keeps it in a `badges` branch that holds just that file:
+
+```yaml
+badge:
+  if: github.ref == 'refs/heads/main'
+  runs-on: ubuntu-latest
+  permissions:
+    contents: write
+  steps:
+    - uses: actions/checkout@v7
+      with:
+        fetch-depth: 0
+    - run: npx code-ratchet --format badge > "$RUNNER_TEMP/code-ratchet.json"
+    - run: |
+        git switch --orphan badges
+        cp "$RUNNER_TEMP/code-ratchet.json" .
+        git add code-ratchet.json
+        git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Update badge"
+        git push --force origin badges
+```
+
+Then add the badge to your README, with your own owner and repo:
+
+```markdown
+![code-ratchet](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/OWNER/REPO/badges/code-ratchet.json)
+```
+
+The badge is green from 9.5, yellow-green from 9, yellow from 8, orange from 7, and red below that. It shows `10` only when every source file scores 10.
 
 ### In VS Code
 
