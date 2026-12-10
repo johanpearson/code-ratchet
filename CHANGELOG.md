@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/johanpearson/code-ratchet/compare/v0.2.1...v0.3.0) (2026-12-10)
+
+
+### Features
+
+* **extension:** an Overview panel with the codebase score, its trend and how files score ([#21](https://github.com/johanpearson/code-ratchet/issues/21)) ([03520be](https://github.com/johanpearson/code-ratchet/commit/03520be932dfb1485b6abf0552815416833805e2))
+
 ## [0.2.1](https://github.com/johanpearson/code-ratchet/compare/v0.2.0...v0.2.1) (2026-12-10)
 
 
