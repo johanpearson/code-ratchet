@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/johanpearson/code-ratchet/compare/v0.2.0...v0.2.1) (2026-12-10)
+
+
+### Performance Improvements
+
+* a faster --list, and a Scores view that rescores files changed on disk ([#19](https://github.com/johanpearson/code-ratchet/issues/19)) ([87805c2](https://github.com/johanpearson/code-ratchet/commit/87805c267c9bdd3eb4231a309a167d79a336d6d1))
+
 ## [0.2.0](https://github.com/johanpearson/code-ratchet/compare/v0.1.0...v0.2.0) (2026-12-10)
 
 
