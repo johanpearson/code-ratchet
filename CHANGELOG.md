@@ -1,0 +1,18 @@
+# Changelog
+
+## [0.2.0](https://github.com/johanpearson/code-ratchet/compare/v0.1.0...v0.2.0) (2026-12-10)
+
+
+### Features
+
+* --format badge for a shields.io codebase score badge ([#14](https://github.com/johanpearson/code-ratchet/issues/14)) ([04829af](https://github.com/johanpearson/code-ratchet/commit/04829af9e1901c6835ca4bfbb22b35baa8da97b8))
+* a VS Code task that shows findings in the Problems panel ([#10](https://github.com/johanpearson/code-ratchet/issues/10)) ([4999eee](https://github.com/johanpearson/code-ratchet/commit/4999eee3be5f1d49fcf5949413dcab919a58ed91))
+* extension icon, self-testing in this repo, and a reordered README ([#16](https://github.com/johanpearson/code-ratchet/issues/16)) ([40b2b1d](https://github.com/johanpearson/code-ratchet/commit/40b2b1d4b93184bff189105abca2066b22d64166))
+* **extension:** a sidebar listing the files below 10 with their findings ([#17](https://github.com/johanpearson/code-ratchet/issues/17)) ([5b308dc](https://github.com/johanpearson/code-ratchet/commit/5b308dc1a4a6fe45709839a2a50b253f150c5305))
+* JSON and GitHub annotation output, and a library API ([#8](https://github.com/johanpearson/code-ratchet/issues/8)) ([e546801](https://github.com/johanpearson/code-ratchet/commit/e546801ec16728c921249f3399db5ec40953a457))
+* VS Code extension and a --file option ([#11](https://github.com/johanpearson/code-ratchet/issues/11)) ([39e5ba8](https://github.com/johanpearson/code-ratchet/commit/39e5ba8db54817b09315e8f67e7f3e676446a276))
+
+
+### Bug Fixes
+
+* **deps:** force minimatch 11 to clear two Dependabot alerts ([#15](https://github.com/johanpearson/code-ratchet/issues/15)) ([b74ae4c](https://github.com/johanpearson/code-ratchet/commit/b74ae4cf4ceecd12453e0bd6093480b179d34e5c))
