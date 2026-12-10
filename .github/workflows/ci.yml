@@ -32,3 +32,36 @@ jobs:
           name: code-ratchet-vsix
           path: extension/code-ratchet.vsix
           if-no-files-found: error
+
+  # Publishes the codebase score for the README badge. The `badges` branch holds one commit with
+  # one file, replaced on each push to main; the `main` ruleset doesn't cover it.
+  badge:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: node dist/cli.js --format badge > "$RUNNER_TEMP/code-ratchet.json"
+      - name: Push the badge to the badges branch
+        run: |
+          if git fetch -q origin badges && git show FETCH_HEAD:code-ratchet.json | cmp -s - "$RUNNER_TEMP/code-ratchet.json"; then
+            echo "Badge unchanged."
+            exit 0
+          fi
+          git switch -q --orphan badges
+          cp "$RUNNER_TEMP/code-ratchet.json" code-ratchet.json
+          git add code-ratchet.json
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Badge for ${GITHUB_SHA::7}"
+          git push -q --force origin badges

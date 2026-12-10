@@ -63,6 +63,16 @@ describe("code-ratchet", () => {
 		);
 	});
 
+	it("prints a shields.io badge for the codebase score", () => {
+		const badge = JSON.parse(run("--format", "badge").stdout);
+		expect(badge).toEqual({
+			schemaVersion: 1,
+			label: "code-ratchet",
+			message: expect.stringMatching(/^\d+\.\d\d$/),
+			color: expect.any(String),
+		});
+	});
+
 	it("scores only the given files with --file, changed or not, and skips the codebase", () => {
 		const { stdout } = run(
 			"--format",

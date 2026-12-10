@@ -11,10 +11,11 @@ export interface CliOptions {
 	files: string[];
 }
 
-export const USAGE = `Usage: code-ratchet [--list] [--format text|json|github] [--file <path>]...
+export const USAGE = `Usage: code-ratchet [--list] [--format text|json|github|badge] [--file <path>]...
 
   --list            also list every file below the threshold, worst first
-  --format <name>   text (default), json, or github (annotations for GitHub Actions)
+  --format <name>   text (default), json, github (annotations for GitHub Actions), or badge
+                    (shields.io endpoint JSON for the codebase score)
   --file <path>     score only this file against the base, changed or not; repeatable
   --help            show this message
 
@@ -48,10 +49,14 @@ export function parseCli(argv: string[]): CliOptions {
 	}
 	const format = values.format ?? "text";
 	if (!isFormat(format)) throw new UsageError(`Unknown format: ${format}`);
+	const files = values.file ?? [];
+	if (format === "badge" && files.length > 0) {
+		throw new UsageError("--format badge scores the whole codebase, so it can't take --file.");
+	}
 	return {
 		list: values.list ?? false,
 		format,
 		help: values.help ?? false,
-		files: values.file ?? [],
+		files,
 	};
 }

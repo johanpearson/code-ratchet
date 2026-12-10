@@ -24,6 +24,7 @@ describe("parseCli", () => {
 		["an unknown option", ["--lsit"], /lsit/],
 		["an unknown format", ["--format", "xml"], /Unknown format: xml/],
 		["a positional argument", ["src"], /src/],
+		["a badge of given files", ["--format", "badge", "--file", "a.ts"], /can't take --file/],
 	])("rejects %s", (_, argv, message) => {
 		expect(() => parseCli(argv)).toThrow(UsageError);
 		expect(() => parseCli(argv)).toThrow(message);
