@@ -12,7 +12,7 @@ On a pull request, `--format github` puts each finding on the diff, at its line:
 
 The [VS Code extension](#in-vs-code) shows the same findings while you edit, at their lines, with the file's score in the status bar.
 
-![VS Code with the code-ratchet extension: the sidebar lists the files below 10, a function's nesting finding shows in a hover, and the status bar shows the file's score, 9.7, down from 10 on main](docs/images/vscode.png)
+![VS Code with the code-ratchet extension: the Scores sidebar shows the codebase score and a file that got worse, a function's nesting finding shows in a hover, and the status bar shows the file's score, 9.7, down from 10 on main](docs/images/vscode.png)
 
 ## Install
 
@@ -129,7 +129,7 @@ const result = scoreSource({ path: "src/a.ts" as RepoPath, text }, DEFAULT_CONFI
 
 ### In VS Code
 
-The [code-ratchet extension](extension/README.md) scores each file when you open or save it. It shows findings at their lines and the file's score in the status bar. Its sidebar lists every file below 10, worst first, with each file's findings. Download `code-ratchet.vsix` from a [release](https://github.com/johanpearson/code-ratchet/releases) and install it with **Extensions → … → Install from VSIX…**. It runs the project's own installed `code-ratchet`.
+The [code-ratchet extension](extension/README.md) scores each file when you open it and when it changes on disk. It shows findings at their lines and the file's score in the status bar. Its sidebar shows the codebase score against `main`, and the files that got worse, improved, or are below 10, each with its findings. Download `code-ratchet.vsix` from a [release](https://github.com/johanpearson/code-ratchet/releases) and install it with **Extensions → … → Install from VSIX…**. It runs the project's own installed `code-ratchet`.
 
 Without the extension, a task can put all findings in the Problems panel. Add this task to `.vscode/tasks.json`, then run it with **Terminal → Run Task… → code-ratchet**.
 

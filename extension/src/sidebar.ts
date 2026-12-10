@@ -1,5 +1,5 @@
-// What the sidebar shows: the files below the threshold, worst first, with the files that failed
-// the ratchet on top. No `vscode` import, so it is unit tested.
+// What the sidebar shows: the files that got worse, the files that improved, and the rest of the
+// files below the threshold, worst first. No `vscode` import, so it is unit tested.
 import type { CheckResult, FileResult } from "./output.ts";
 import { formatScore } from "./status.ts";
 
@@ -19,9 +19,18 @@ export interface ItemSpec {
 	tooltip: string;
 }
 
-export interface SidebarView {
+export type GroupKind = "worse" | "improved" | "below";
+
+export interface SidebarGroup {
+	kind: GroupKind;
+	item: ItemSpec;
 	files: { file: SidebarFile; item: ItemSpec }[];
-	/** The line above the list: the codebase score and how many files are listed. */
+}
+
+export interface SidebarView {
+	/** Only the groups that have files. */
+	groups: SidebarGroup[];
+	/** The line above the list: the codebase score, and how it compares with the base. */
 	message: string;
 	/** The count on the activity bar icon: the files that fail the ratchet. */
 	badge: number;
@@ -33,20 +42,28 @@ function fromChanged(file: FileResult): SidebarFile {
 }
 
 const byWorst = (a: SidebarFile, b: SidebarFile) =>
-	Number(b.failing) - Number(a.failing) || a.score - b.score || a.path.localeCompare(b.path);
+	a.score - b.score || a.path.localeCompare(b.path);
 
-/**
- * Every file below the threshold, and every file that failed: a file can fail by dropping from 10
- * to 9.9 while the threshold is lower.
- */
+const improved = (file: SidebarFile) =>
+	!file.failing && file.baseScore !== null && file.score > file.baseScore;
+
+/** Each file goes in one group: got worse, else improved, else below the threshold. */
+function kindOf(file: SidebarFile): GroupKind {
+	if (file.failing) return "worse";
+	return improved(file) ? "improved" : "below";
+}
+
+/** The changed files that got worse or improved, and every file below the threshold. */
 function sidebarFiles(result: CheckResult): SidebarFile[] {
 	const changed = new Map(result.files.map((file) => [file.path, fromChanged(file)]));
 	const below = result.below.map(
 		(file) => changed.get(file.path) ?? { ...file, baseScore: null, failing: false, problem: null },
 	);
 	const listed = new Set(below.map((file) => file.path));
-	const failingElsewhere = [...changed.values()].filter((f) => f.failing && !listed.has(f.path));
-	return [...below, ...failingElsewhere].sort(byWorst);
+	const moved = [...changed.values()].filter(
+		(file) => !listed.has(file.path) && (file.failing || improved(file)),
+	);
+	return [...below, ...moved].sort(byWorst);
 }
 
 function scoreText(file: SidebarFile): string {
@@ -64,17 +81,54 @@ function fileItem(file: SidebarFile): ItemSpec {
 	};
 }
 
-function viewMessage(result: CheckResult, files: SidebarFile[]): string {
-	const codebase = result.codebase === null ? [] : [`Codebase ${formatScore(result.codebase)}`];
-	const count = files.length === 1 ? "1 file" : `${files.length} files`;
-	return [...codebase, `${count} below ${result.threshold}`].join(" · ");
+const GROUP_LABELS: Record<GroupKind, (threshold: number) => string> = {
+	worse: () => "Got worse",
+	improved: () => "Improved",
+	below: (threshold) => `Below ${threshold}`,
+};
+
+const GROUP_TIPS: Record<GroupKind, (base: string) => string> = {
+	worse: (base) =>
+		`Changed files that score lower than on ${base}, or new files below the threshold`,
+	improved: (base) => `Changed files that score higher than on ${base}`,
+	below: () => "The other files below the threshold, worst first",
+};
+
+function group(kind: GroupKind, files: SidebarFile[], result: CheckResult): SidebarGroup {
+	return {
+		kind,
+		item: {
+			label: GROUP_LABELS[kind](result.threshold),
+			description: String(files.length),
+			tooltip: GROUP_TIPS[kind](result.base),
+		},
+		files: files.map((file) => ({ file, item: fileItem(file) })),
+	};
+}
+
+function viewMessage(result: CheckResult): string {
+	const { codebase, codebaseOnBase, base } = result;
+	if (codebase === null) return `${result.below.length} below ${result.threshold}`;
+	const now = `Codebase ${formatScore(codebase)}`;
+	if (codebaseOnBase === null || formatScore(codebaseOnBase) === formatScore(codebase)) return now;
+	return `${now}, ${formatScore(codebaseOnBase)} on ${base}`;
 }
 
 export function sidebarView(result: CheckResult): SidebarView {
 	const files = sidebarFiles(result);
+	const kinds: GroupKind[] = ["worse", "improved", "below"];
+	const groups = kinds
+		.map((kind) =>
+			group(
+				kind,
+				files.filter((file) => kindOf(file) === kind),
+				result,
+			),
+		)
+		.filter((g) => g.files.length > 0);
 	return {
-		files: files.map((file) => ({ file, item: fileItem(file) })),
-		message: viewMessage(result, files),
+		groups,
+		message: viewMessage(result),
 		badge: files.filter((file) => file.failing).length,
 	};
 }

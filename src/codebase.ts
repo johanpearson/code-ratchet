@@ -2,6 +2,7 @@
 // only: the gate stays per file.
 import type { FileRules } from "./config.ts";
 import { isTest, type SourceFile, scoreSource } from "./source.ts";
+import type { RepoPath } from "./types.ts";
 
 export interface FileSize {
 	score: number;
@@ -33,17 +34,27 @@ export interface CodebaseScores {
 	tests: CodebaseScore;
 }
 
-const lineCount = (text: string) => text.split(/\r?\n/).length;
+export const lineCount = (text: string) => text.split(/\r?\n/).length;
+
+/** A file's score and size, already worked out. */
+export interface SizedFile {
+	path: RepoPath;
+	score: number;
+	lines: number;
+}
+
+/** Sums up files already scored: source and tests separately. */
+export function summarizeCodebase(files: SizedFile[], rules: FileRules): CodebaseScores {
+	const tests = files.filter((file) => isTest(file.path, rules));
+	const source = files.filter((file) => !isTest(file.path, rules));
+	return { source: codebaseScore(source), tests: codebaseScore(tests) };
+}
 
 /** Scores source and tests separately; generated files are not scored, so they are left out. */
 export function scoreCodebase(files: SourceFile[], rules: FileRules): CodebaseScores {
 	const sized = files.flatMap((file) => {
 		const scored = scoreSource(file, rules);
-		if (!scored) return [];
-		return [{ test: isTest(file.path, rules), score: scored.score, lines: lineCount(file.text) }];
+		return scored ? [{ path: file.path, score: scored.score, lines: lineCount(file.text) }] : [];
 	});
-	return {
-		source: codebaseScore(sized.filter((f) => !f.test)),
-		tests: codebaseScore(sized.filter((f) => f.test)),
-	};
+	return summarizeCodebase(sized, rules);
 }

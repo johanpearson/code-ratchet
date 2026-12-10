@@ -28,6 +28,7 @@ describe("parseOutput", () => {
 			files: [failing],
 			below: [],
 			codebase: null,
+			codebaseOnBase: null,
 		});
 	});
 
@@ -35,8 +36,9 @@ describe("parseOutput", () => {
 		const json = JSON.parse(output([]));
 		const below = [{ path: "src/b.ts", score: 8.5 }];
 		const codebase = { source: { files: 2, weighted: 9.25, mean: 9.25, atTen: 1 } };
-		const result = parseOutput(JSON.stringify({ ...json, below, codebase }));
-		expect(result).toMatchObject({ below, codebase: 9.25 });
+		const codebaseAtBase = { source: { files: 2, weighted: 9.5, mean: 9.5, atTen: 1 } };
+		const result = parseOutput(JSON.stringify({ ...json, below, codebase, codebaseAtBase }));
+		expect(result).toMatchObject({ below, codebase: 9.25, codebaseOnBase: 9.5 });
 	});
 
 	it.each([

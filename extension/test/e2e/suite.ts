@@ -1,11 +1,15 @@
 // Runs inside VS Code: open a file that fails the ratchet and wait for the extension's warning.
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import * as vscode from "vscode";
 import type { Api } from "../../src/extension.ts";
 
-async function waitFor<T>(read: () => T | undefined, what: string): Promise<T> {
+async function waitFor<T>(
+	read: () => T | undefined | Promise<T | undefined>,
+	what: string,
+): Promise<T> {
 	for (let attempt = 0; attempt < 60; attempt++) {
-		const value = read();
+		const value = await read();
 		if (value !== undefined) return value;
 		await new Promise((done) => setTimeout(done, 500));
 	}
@@ -39,13 +43,21 @@ function expectTooManyParameters(diagnostic: vscode.Diagnostic | undefined): voi
 	}
 }
 
-/** The sidebar lists the failing file. */
-async function expectListed(path: string): Promise<void> {
+async function api(): Promise<Api> {
 	const extension = vscode.extensions.getExtension<Api>("johanpearson.code-ratchet-vscode");
-	const api = extension?.isActive ? extension.exports : await extension?.activate();
-	const listed = await api?.listedPaths();
-	if (!listed?.includes(path))
-		throw new Error(`Expected the sidebar to list ${path}, got ${listed}`);
+	const exports = extension?.isActive ? extension.exports : await extension?.activate();
+	if (!exports) throw new Error("The extension did not activate");
+	return exports;
+}
+
+/** Waits until the sidebar lists `path`, which it may only do after a rescore. */
+async function expectListed(path: string): Promise<void> {
+	const sidebar = await api();
+	let listed: string[] = [];
+	await waitFor(async () => {
+		listed = await sidebar.listedPaths();
+		return listed.includes(path) || undefined;
+	}, `the sidebar to list ${path}, not only ${listed}`);
 }
 
 export async function run(): Promise<void> {
@@ -54,4 +66,10 @@ export async function run(): Promise<void> {
 	const diagnostics = await waitFor(() => ratchetDiagnostics(uri), "code-ratchet diagnostics");
 	expectTooManyParameters(diagnostics[0]);
 	await expectListed("a.ts");
+	// A file written outside the editor, as by git or another tool, with no save in VS Code.
+	writeFileSync(
+		workspaceFile("b.ts").fsPath,
+		"export function g(a, b, c, d, e) {\n\treturn a;\n}\n",
+	);
+	await expectListed("b.ts");
 }

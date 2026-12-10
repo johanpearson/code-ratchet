@@ -1,12 +1,15 @@
-// The VS Code side: when a JavaScript or TypeScript file is opened or saved, score it with the
-// project's code-ratchet and show its findings and score. The decisions live in
-// diagnostics.ts and status.ts.
+// The VS Code side: when a JavaScript or TypeScript file is opened or changes on disk, score it
+// with the project's code-ratchet, show its findings and score, and update the sidebar. The
+// decisions live in diagnostics.ts, status.ts and sidebar.ts.
 import { dirname } from "node:path";
 import * as vscode from "vscode";
+import type { CheckResult } from "./output.ts";
 import { check, NotInstalledError, type RunnerSettings } from "./runner.ts";
 import { applyStatus, type Scored } from "./status-bar.ts";
 import { toDiagnostics } from "./vscode-diagnostics.ts";
-import { registerSidebar, SCORED_LANGUAGES } from "./vscode-sidebar.ts";
+import { onDisk } from "./vscode-disk.ts";
+import { type RatchetTree, registerSidebar, SCORED_LANGUAGES } from "./vscode-sidebar.ts";
+import { watchScoredFiles } from "./vscode-watch.ts";
 
 interface State {
 	diagnostics: vscode.DiagnosticCollection;
@@ -16,6 +19,7 @@ interface State {
 	results: Map<string, Scored>;
 	/** Show "not installed" once per session, not on every save. */
 	warnedNotInstalled: boolean;
+	tree?: RatchetTree;
 }
 
 function settings(): RunnerSettings {
@@ -42,20 +46,32 @@ function report(state: State, error: unknown): void {
 	state.output.appendLine(String(error instanceof Error ? error.message : error));
 }
 
-async function checkDocument(state: State, document: vscode.TextDocument): Promise<void> {
-	if (!SCORED_LANGUAGES.has(document.languageId) || document.uri.scheme !== "file") return;
+const isScoredDocument = (document: vscode.TextDocument) =>
+	SCORED_LANGUAGES.has(document.languageId) && document.uri.scheme === "file";
+
+/** Shows a document's result in its editor, the status bar and the sidebar. */
+function apply(state: State, document: vscode.TextDocument, result: CheckResult): void {
 	const key = document.uri.toString();
+	const file = result.files[0];
+	if (file) state.results.set(key, { file, base: result.base });
+	else state.results.delete(key);
+	state.tree?.update(result.files);
+	state.diagnostics.set(document.uri, file ? toDiagnostics(document, file) : []);
+}
+
+async function checkDocument(state: State, document: vscode.TextDocument): Promise<void> {
+	if (!isScoredDocument(document)) return;
 	try {
-		const result = await check({ cwd: cwdFor(document), files: [document.uri.fsPath] }, settings());
-		const file = result.files[0];
-		if (file) state.results.set(key, { file, base: result.base });
-		else state.results.delete(key);
-		state.diagnostics.set(document.uri, file ? toDiagnostics(document, file) : []);
+		const files = [document.uri.fsPath];
+		apply(state, document, await check({ cwd: cwdFor(document), files }, settings()));
 	} catch (error) {
 		report(state, error);
 	}
 	if (vscode.window.activeTextEditor?.document === document) showStatus(state, document);
 }
+
+const scoresOnChange = () =>
+	vscode.workspace.getConfiguration("codeRatchet").get("runOnSave", true);
 
 /** What activate returns; the e2e test reads the sidebar through it. */
 export interface Api {
@@ -72,15 +88,22 @@ export function activate(context: vscode.ExtensionContext): Api {
 	};
 	state.status.name = "code-ratchet score";
 	state.status.command = "workbench.actions.view.problems";
-	const onSave = () => vscode.workspace.getConfiguration("codeRatchet").get("runOnSave", true);
 	context.subscriptions.push(
 		state.diagnostics,
 		state.status,
 		state.output,
 		vscode.workspace.onDidOpenTextDocument((document) => checkDocument(state, document)),
-		vscode.workspace.onDidSaveTextDocument(
-			(document) => onSave() && checkDocument(state, document),
-		),
+		watchScoredFiles((changes) => {
+			if (!scoresOnChange() || !state.tree) return;
+			const { tree } = state;
+			const host = {
+				settings,
+				tree,
+				checkDocument: (document: vscode.TextDocument) => checkDocument(state, document),
+				report: (error: unknown) => report(state, error),
+			};
+			void onDisk(host, changes);
+		}),
 		vscode.workspace.onDidCloseTextDocument((document) => {
 			state.diagnostics.delete(document.uri);
 			state.results.delete(document.uri.toString());
@@ -91,11 +114,12 @@ export function activate(context: vscode.ExtensionContext): Api {
 			return document ? checkDocument(state, document) : undefined;
 		}),
 	);
-	for (const document of vscode.workspace.textDocuments) void checkDocument(state, document);
 	const tree = registerSidebar(context, {
 		settings,
 		log: (message) => state.output.appendLine(message),
 		showOutput: () => state.output.show(),
 	});
+	state.tree = tree;
+	for (const document of vscode.workspace.textDocuments) void checkDocument(state, document);
 	return { listedPaths: () => tree.listedPaths() };
 }

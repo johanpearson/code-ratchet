@@ -2,17 +2,16 @@
 // left to format.ts, so the same report serves people, CI annotations and other tools.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { type CodebaseScores, scoreCodebase } from "./codebase.ts";
-import type { FileRules, RatchetConfig } from "./config.ts";
 import {
-	changedFiles,
-	listFiles,
-	listFilesAt,
-	mergeBase,
-	type Repo,
-	readAt,
-	readIfAt,
-} from "./git.ts";
+	type CodebaseScores,
+	lineCount,
+	type SizedFile,
+	scoreCodebase,
+	summarizeCodebase,
+} from "./codebase.ts";
+import type { FileRules, RatchetConfig } from "./config.ts";
+import { changedFiles, listFiles, listFilesAt, mergeBase, type Repo, readIfAt } from "./git.ts";
+import { readAllAt } from "./git-batch.ts";
 import { type Change, checkChanges, type Problem, type Scored } from "./ratchet.ts";
 import { isScored, scoreSource } from "./source.ts";
 import type { RepoPath, RepoRoot, Revision } from "./types.ts";
@@ -79,16 +78,21 @@ function scoreNow(scope: Scope, path: RepoPath): Scored | undefined {
 
 function changesSince(scope: Scope, base: Revision): Change[] {
 	const { repo, rules } = scope;
-	return changedFiles(repo, base)
-		.filter((file) => isScored(file.path, rules))
-		.flatMap((file) => {
-			const now = scoreNow(scope, file.path);
-			if (!now) return [];
-			const before = file.basePath
-				? scoreSource({ path: file.basePath, text: readAt(repo, base, file.basePath) }, rules)
-				: undefined;
-			return [{ path: file.path, now, ...(before ? { base: before } : {}) }];
-		});
+	const files = changedFiles(repo, base).filter((file) => isScored(file.path, rules));
+	const basePaths = files.flatMap((file) => (file.basePath ? [file.basePath] : []));
+	const atBase = readAllAt(repo, base, basePaths);
+	return files.flatMap((file) => {
+		const now = scoreNow(scope, file.path);
+		if (!now) return [];
+		const { basePath } = file;
+		const text = basePath === undefined ? undefined : atBase.get(basePath);
+		// An empty file at the base still has a score; only a missing one is new.
+		const before =
+			basePath === undefined || text === undefined
+				? undefined
+				: scoreSource({ path: basePath, text }, rules);
+		return [{ path: file.path, now, ...(before ? { base: before } : {}) }];
+	});
 }
 
 /**
@@ -114,29 +118,32 @@ function scoredPaths({ repo, rules }: Scope): RepoPath[] {
 	return listFiles(repo).filter((path) => isScored(path, rules));
 }
 
-function belowThreshold(scope: Scope, threshold: number): FileBelow[] {
-	return scoredPaths(scope)
-		.flatMap((path) => {
-			const scored = scoreNow(scope, path);
-			return scored && scored.score < threshold ? [{ path, score: scored.score }] : [];
-		})
-		.sort((a, b) => a.score - b.score);
+/** Every scored file as it is now, each parsed once for both the list and the codebase score. */
+function scoreAllNow(scope: Scope): SizedFile[] {
+	return scoredPaths(scope).flatMap((path) => {
+		const text = readNow(scope, path);
+		const scored = text === undefined ? undefined : scoreSource({ path, text }, scope.rules);
+		return scored && text !== undefined
+			? [{ path, score: scored.score, lines: lineCount(text) }]
+			: [];
+	});
 }
 
-function codebaseNow(scope: Scope): CodebaseScores {
-	const files = scoredPaths(scope).flatMap((path) => {
-		const text = readNow(scope, path);
-		return text === undefined ? [] : [{ path, text }];
-	});
-	return scoreCodebase(files, scope.rules);
+function belowThreshold(files: SizedFile[], threshold: number): FileBelow[] {
+	return files
+		.filter((file) => file.score < threshold)
+		.map(({ path, score }) => ({ path, score }))
+		.sort((a, b) => a.score - b.score);
 }
 
 function codebaseAt(scope: Scope, commit: Revision): CodebaseScores {
 	const { repo, rules } = scope;
-	const files = listFilesAt(repo, commit)
-		.filter((path) => isScored(path, rules))
-		.map((path) => ({ path, text: readAt(repo, commit, path) }));
-	return scoreCodebase(files, rules);
+	const paths = listFilesAt(repo, commit).filter((path) => isScored(path, rules));
+	const texts = readAllAt(repo, commit, paths);
+	return scoreCodebase(
+		[...texts].map(([path, text]) => ({ path, text })),
+		rules,
+	);
 }
 
 function belowAmong(changes: Change[], threshold: number): FileBelow[] {
@@ -159,13 +166,14 @@ export function runRatchet({ root, config, list, files }: RunOptions): RatchetRe
 		return { ...common, scope: "files", changes, problems, below: belowAmong(changes, threshold) };
 	}
 	const changes = changesSince(scope, commit);
+	const now = scoreAllNow(scope);
 	return {
 		...common,
 		scope: "changes",
 		changes,
 		problems: checkChanges(changes, threshold),
-		below: belowThreshold(scope, threshold),
-		codebase: codebaseNow(scope),
+		below: belowThreshold(now, threshold),
+		codebase: summarizeCodebase(now, scope.rules),
 		...(list ? { codebaseAtBase: codebaseAt(scope, commit) } : {}),
 	};
 }

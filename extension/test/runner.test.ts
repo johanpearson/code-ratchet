@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
-import { repoRoot } from "../src/git.ts";
+import { ignoredPaths, repoRoot } from "../src/git.ts";
 import { check, findCli, list, NotInstalledError } from "../src/runner.ts";
 
 // The real CLI from this repo, run from source, against a temporary git repo.
@@ -59,6 +59,17 @@ describe("repoRoot", () => {
 	it("finds the repo root from a folder inside it", async () => {
 		mkdirSync(join(root, "sub"), { recursive: true });
 		expect(realpathSync.native(await repoRoot(join(root, "sub")))).toBe(realpathSync.native(root));
+	});
+});
+
+describe("ignoredPaths", () => {
+	it("finds the paths git ignores, and answers with none when nothing is ignored", async () => {
+		writeFileSync(join(root, ".gitignore"), "dist/\n");
+		const built = join(root, "dist", "a.js");
+		expect(await ignoredPaths({ cwd: root, paths: [built, join(root, "a.ts")] })).toEqual(
+			new Set([built]),
+		);
+		expect(await ignoredPaths({ cwd: root, paths: [join(root, "a.ts")] })).toEqual(new Set());
 	});
 });
 
