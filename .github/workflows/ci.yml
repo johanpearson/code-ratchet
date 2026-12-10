@@ -27,7 +27,7 @@ jobs:
       # Start VS Code with the extension and check that it shows a finding. VS Code needs a display.
       - run: xvfb-run -a pnpm --filter code-ratchet-vscode e2e
       # `pnpm check` packaged the extension; keep it so a PR's build can be tried by hand.
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: code-ratchet-vsix
           path: extension/code-ratchet.vsix
