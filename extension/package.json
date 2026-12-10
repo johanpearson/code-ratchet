@@ -6,6 +6,11 @@
 	"publisher": "johanpearson",
 	"license": "MIT",
 	"private": true,
+	"icon": "images/icon.png",
+	"galleryBanner": {
+		"color": "#18202C",
+		"theme": "dark"
+	},
 	"repository": {
 		"type": "git",
 		"url": "https://github.com/johanpearson/code-ratchet.git",
@@ -16,6 +21,13 @@
 	},
 	"categories": [
 		"Linters"
+	],
+	"keywords": [
+		"code quality",
+		"complexity",
+		"duplication",
+		"ratchet",
+		"typescript"
 	],
 	"activationEvents": [
 		"onLanguage:typescript",

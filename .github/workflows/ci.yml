@@ -22,6 +22,8 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # The ratchet on this repo's own code, from source, as annotations on the PR diff.
+      - run: pnpm ratchet --format github
       # Lint, typecheck, tests, build, then the built CLI on this repo's own code.
       - run: pnpm check
       # Start VS Code with the extension and check that it shows a finding. VS Code needs a display.

@@ -6,6 +6,8 @@
 
 You don't keep a baseline file: each change is compared with the commit where its branch left `main`. So scores can only go up, and you can fix the files below 10 one at a time.
 
+The [VS Code extension](#in-vs-code) shows the same findings while you edit, at their lines, with the file's score in the status bar.
+
 ## Install
 
 ```sh
@@ -21,7 +23,7 @@ npx code-ratchet                   # check the files changed since the branch le
 npx code-ratchet --list            # also list every file below 10, worst first
 npx code-ratchet --format json     # the same results as JSON, for other tools
 npx code-ratchet --format github   # GitHub Actions annotations on the pull request diff
-npx code-ratchet --file src/a.ts    # score just these files against the base, changed or not
+npx code-ratchet --file src/a.ts   # score just these files against the base, changed or not
 ```
 
 A failing file is reported with each finding's line and rule:
@@ -38,14 +40,40 @@ It exits with:
 
 The findings cover long or complex functions, deep nesting, long parameter lists, large files, duplicated code, and long or repeated runs of assertions in tests.
 
+### Configure
+
+Every setting is optional. Put the ones you want to change in a `code-ratchet.config.json` file at the repo root:
+
+```json
+{
+  "roots": ["src", "scripts"],
+  "threshold": 10,
+  "base": "origin/main"
+}
+```
+
+| Setting | Default |
+|---|---|
+| `roots`: folders to score | the whole repo (the files git tracks) |
+| `source`: a regular expression for the files to score | `.ts .tsx .mts .cts .js .jsx .mjs .cjs`; `.d.ts` files are never scored |
+| `test`: a regular expression for the files that count as tests | `test/`, `tests/`, `e2e/`, `__tests__/`, `*.test.*`, `*.spec.*` |
+| `threshold`: the score a new file must reach | `10` |
+| `base`: the ref to compare with (`RATCHET_BASE` overrides it) | `origin/main` |
+
+Files with an `@generated` comment in their first five lines are skipped.
+
 ### In CI
 
-The check needs `main`'s history:
+The check needs `main`'s history, so check out with `fetch-depth: 0`. Install your dependencies first, so `npx` runs the version pinned in your `package.json`:
 
 ```yaml
-- uses: actions/checkout@v4
+- uses: actions/checkout@v7
   with:
     fetch-depth: 0
+- uses: actions/setup-node@v7
+  with:
+    node-version: 24
+- run: npm ci
 - run: npx code-ratchet --format github
 ```
 
@@ -63,6 +91,10 @@ badge:
     - uses: actions/checkout@v7
       with:
         fetch-depth: 0
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 24
+    - run: npm ci
     - run: npx code-ratchet --format badge > "$RUNNER_TEMP/code-ratchet.json"
     - run: |
         git switch --orphan badges
@@ -79,6 +111,15 @@ Then add the badge to your README, with your own owner and repo:
 ```
 
 The badge is green from 9.5, yellow-green from 9, yellow from 8, orange from 7, and red below that. It shows `10` only when every source file scores 10.
+
+### As a library
+
+```ts
+import { DEFAULT_CONFIG, scoreSource, type RepoPath } from "code-ratchet";
+
+const result = scoreSource({ path: "src/a.ts" as RepoPath, text }, DEFAULT_CONFIG.files);
+// { score: 9.6, findings: [{ rule, line, message, penalty }] }
+```
 
 ### In VS Code
 
@@ -115,37 +156,6 @@ Without the extension, a task can put all findings in the Problems panel. Add th
 ```
 
 It shows the findings in files that got worse, or in new files below 10. The workspace folder must be the repo root.
-
-### Configure
-
-Every setting is optional. Put the ones you want to change in a `code-ratchet.config.json` file at the repo root:
-
-```json
-{
-  "roots": ["src", "scripts"],
-  "threshold": 10,
-  "base": "origin/main"
-}
-```
-
-| Setting | Default |
-|---|---|
-| `roots`: folders to score | the whole repo (the files git tracks) |
-| `source`: a regular expression for the files to score | `.ts .tsx .mts .cts .js .jsx .mjs .cjs`; `.d.ts` files are never scored |
-| `test`: a regular expression for the files that count as tests | `test/`, `tests/`, `e2e/`, `__tests__/`, `*.test.*`, `*.spec.*` |
-| `threshold`: the score a new file must reach | `10` |
-| `base`: the ref to compare with (`RATCHET_BASE` overrides it) | `origin/main` |
-
-Files with an `@generated` comment in their first five lines are skipped.
-
-### As a library
-
-```ts
-import { DEFAULT_CONFIG, scoreSource, type RepoPath } from "code-ratchet";
-
-const result = scoreSource({ path: "src/a.ts" as RepoPath, text }, DEFAULT_CONFIG.files);
-// { score: 9.6, findings: [{ rule, line, message, penalty }] }
-```
 
 ## Contributing
 
