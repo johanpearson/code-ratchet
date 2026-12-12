@@ -1,8 +1,9 @@
 name: Release
 
 # On every push to main, release-please keeps a release PR up to date from the Conventional
-# Commit titles since the last release. Merging that PR tags the release, and the publish job
-# then puts the package on npm and attaches the VS Code extension to the GitHub release.
+# Commit titles since the last release. Merging that PR tags the release; the publish job then
+# puts the package on npm, the nuget job puts the .NET tool on NuGet, and the extension job
+# attaches the VS Code extension to the GitHub release.
 on:
   push:
     branches: [main]
@@ -74,6 +75,45 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter code-ratchet-vscode package
       - run: gh release upload "$TAG" packages/vscode/code-ratchet.vsix --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release-please.outputs.tag_name }}
+
+  nuget:
+    needs: release-please
+    # Waits for the nuget.org setup in CONTRIBUTING.md, so releases work before it is done.
+    if: ${{ needs.release-please.outputs.release_created == 'true' && vars.NUGET_USER != '' }}
+    runs-on: ubuntu-latest
+    # The environment can require the operator's approval before anything is published.
+    environment: nuget
+    permissions:
+      # To attach the package to the release release-please created.
+      contents: write
+      # Trusted publishing: nuget.org checks this workflow's OIDC identity, so no API key is stored.
+      id-token: write
+    defaults:
+      run:
+        working-directory: packages/cli-dotnet
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.release-please.outputs.tag_name }}
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet test
+      - run: dotnet pack src/CodeRatchet -c Release -o "$RUNNER_TEMP/nupkg"
+      - uses: NuGet/login@v1
+        id: login
+        with:
+          user: ${{ vars.NUGET_USER }}
+      - run: dotnet nuget push "$RUNNER_TEMP"/nupkg/*.nupkg --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+      - run: gh release upload "$TAG" "$RUNNER_TEMP"/nupkg/*.nupkg --clobber
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.release-please.outputs.tag_name }}

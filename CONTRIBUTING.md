@@ -48,4 +48,15 @@ A change to a rule or a limit changes scores in every project that upgrades. Use
 
 ## Releasing
 
-Releases are automatic. release-please keeps a release pull request open. Merging it tags the version, and CI publishes to npm through trusted publishing, after approval in the `npm` environment.
+Releases are automatic. release-please keeps a release pull request open. Merging it tags the version, and CI publishes to npm through trusted publishing, after approval in the `npm` environment. The same release publishes the .NET tool to NuGet, also through trusted publishing, after approval in the `nuget` environment, and attaches the `.nupkg` and the `.vsix` to the GitHub release.
+
+### Setting up NuGet publishing
+
+The `nuget` job is skipped until this is done, once, by the repository owner:
+
+1. **nuget.org**: sign in at [nuget.org](https://www.nuget.org) and check that the `code-ratchet` package id is still free.
+2. **Trusted publishing policy**: on nuget.org, open your account menu, then **Trusted Publishing**, and add a policy for repository owner `johanpearson`, repository `code-ratchet`, workflow file `release-please.yml` and environment `nuget`.
+3. **GitHub environment**: in this repository's **Settings → Environments**, add an environment named `nuget`, with yourself as a required reviewer, as for `npm`.
+4. **Username**: in **Settings → Secrets and variables → Actions → Variables**, add a repository variable `NUGET_USER` with your nuget.org username. It is not a secret: the job exchanges the workflow's identity for a short-lived API key.
+
+The next release then publishes the tool. No API key is stored anywhere.
