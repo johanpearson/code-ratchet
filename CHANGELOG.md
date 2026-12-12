@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/johanpearson/code-ratchet/compare/v0.3.0...v0.4.0) (2026-12-12)
+
+
+### Features
+
+* a JSON Schema for --format json ([#23](https://github.com/johanpearson/code-ratchet/issues/23)) ([a2df465](https://github.com/johanpearson/code-ratchet/commit/a2df465bb7469a26bc3889b0a86cdd26aa440ffb))
+
 ## [0.3.0](https://github.com/johanpearson/code-ratchet/compare/v0.2.1...v0.3.0) (2026-12-10)
 
 
