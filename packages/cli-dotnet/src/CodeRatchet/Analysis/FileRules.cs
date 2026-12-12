@@ -37,9 +37,10 @@ internal static class FileRules
     private static Hit? FileComplexity(FileMetrics metrics)
     {
         var outer = metrics.Functions.Where(fn => !fn.InsideNamed).ToList();
+        if (outer.Count < Limits.OverallFunctions) return null;
         var paths = outer.Sum(fn => fn.CyclomaticTotal - 1);
-        var mean = outer.Count == 0 ? 0 : (double)paths / outer.Count + 1;
-        return paths > Limits.OverallPaths && mean >= Limits.OverallMean && outer.Count >= Limits.OverallFunctions
+        var mean = (double)paths / outer.Count + 1;
+        return paths > Limits.OverallPaths && mean >= Limits.OverallMean
             ? new(0.5 + 0.02 * (paths - Limits.OverallPaths),
                 $"{paths} branches across the file's functions, mean cyclomatic complexity {mean.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)} (limits {Limits.OverallPaths} and {Limits.OverallMean})")
             : null;

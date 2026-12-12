@@ -28,15 +28,23 @@ internal static class Nesting
 
     private static IEnumerable<SyntaxNode> BodiesOf(SyntaxNode node) => node switch
     {
-        IfStatementSyntax branch when branch.Else is { Statement: not IfStatementSyntax } otherwise => [branch.Statement, otherwise.Statement],
-        IfStatementSyntax branch => [branch.Statement],
-        ForStatementSyntax loop => [loop.Statement],
-        CommonForEachStatementSyntax loop => [loop.Statement],
-        WhileStatementSyntax loop => [loop.Statement],
-        DoStatementSyntax loop => [loop.Statement],
+        IfStatementSyntax branch => BranchesOf(branch),
         CatchClauseSyntax handler => [handler.Block],
         SwitchSectionSyntax section => [section],
-        _ => [],
+        _ => LoopBodyOf(node) is { } body ? [body] : [],
+    };
+
+    /// <summary>An `if` body, and its `else` body unless that is an `else if`, which is measured as an `if` of its own.</summary>
+    private static IEnumerable<SyntaxNode> BranchesOf(IfStatementSyntax branch) =>
+        branch.Else is { Statement: not IfStatementSyntax } otherwise ? [branch.Statement, otherwise.Statement] : [branch.Statement];
+
+    private static StatementSyntax? LoopBodyOf(SyntaxNode node) => node switch
+    {
+        ForStatementSyntax loop => loop.Statement,
+        CommonForEachStatementSyntax loop => loop.Statement,
+        WhileStatementSyntax loop => loop.Statement,
+        DoStatementSyntax loop => loop.Statement,
+        _ => null,
     };
 
     /// <summary>A control structure inside the body, the body itself left out unless it is a `switch` section's statement.</summary>

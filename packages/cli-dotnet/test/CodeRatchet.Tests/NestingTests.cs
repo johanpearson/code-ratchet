@@ -36,47 +36,28 @@ public class NestingTests
         Assert.Equal(1, depths["Local"]);
     }
 
-    [Fact]
-    public void CountsBodiesThatHoldAnotherControlStructure()
+    [Theory]
+    // Two bodies at the top level hold an `if`; the bare `if` holds nothing.
+    [InlineData(2, """
+        if (a > 0) { if (a > 1) { } }
+        if (a < 0) { }
+        while (a > 2) { if (a > 3) { } }
+        """)]
+    // Inside one loop, the loop body, the `if` body and the `else` body each count.
+    [InlineData(3, """
+        foreach (var x in xs)
+        {
+            if (x > 0) { if (x > 1) { } }
+            else { while (x < 0) { } }
+        }
+        """)]
+    // Flat branches and an `else if` chain hold no other control structure.
+    [InlineData(0, """
+        if (a > 0) { } else if (a < 0) { } else { }
+        foreach (var c in xs) { }
+        """)]
+    public void CountsBodiesThatHoldAnotherControlStructure(int blocks, string body)
     {
-        var fn = Measure.Function("""
-            void Blocks(int a)
-            {
-                if (a > 0) { if (a > 1) { } }
-                if (a < 0) { }
-                while (a > 2) { if (a > 3) { } }
-            }
-            """);
-        Assert.Equal(2, fn.NestedBlocks);
-    }
-
-    [Fact]
-    public void CountsBlocksNestedInsideOneLoopSeparately()
-    {
-        // The loop body, the `if` body and the `else` body each hold another control structure.
-        var fn = Measure.Function("""
-            void Scan(int[] xs)
-            {
-                foreach (var x in xs)
-                {
-                    if (x > 0) { if (x > 1) { } }
-                    else { while (x < 0) { } }
-                }
-            }
-            """);
-        Assert.Equal(3, fn.NestedBlocks);
-    }
-
-    [Fact]
-    public void LeavesFlatBranchesAndElseIfChainsOut()
-    {
-        var fn = Measure.Function("""
-            void Flat(int a)
-            {
-                if (a > 0) { } else if (a < 0) { } else { }
-                foreach (var c in "ab") { }
-            }
-            """);
-        Assert.Equal(0, fn.NestedBlocks);
+        Assert.Equal(blocks, Measure.Function($"void F(int a, int[] xs)\n{{\n{body}\n}}").NestedBlocks);
     }
 }

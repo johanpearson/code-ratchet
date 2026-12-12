@@ -32,7 +32,18 @@ They test behaviour that every implementation shares, not scores: a file with a 
 
 It needs the .NET 10 SDK. `pnpm check` leaves it out, so you can work on the rest without .NET; CI checks it in its own job. In `packages/cli-dotnet`, run `dotnet format --verify-no-changes` and `dotnet test` before you open a pull request.
 
-It parses C# with Roslyn's syntax tree only, without compiling, so a file is scored on its own. Its rules, limits and penalties are the npm CLI's, measured on C#'s constructs, and are to be tuned for C#. Where the two differ, the code says why: for instance, only `&&` and `||` count towards cognitive complexity, as in Sonar's C# rules, and test files are left out of the parameter-type rules, since an xUnit theory takes strings and numbers by design. Cohesion is measured per class rather than per module, with test methods counting as one member and a file counting its least cohesive class. Duplication sizes are counted in syntax-tree nodes with wrapper nodes such as argument lists seen through, so a limit means about as much code as in the npm CLI.
+It parses C# with Roslyn's syntax tree only, without compiling, so a file is scored on its own. Its rules and penalties are the npm CLI's, measured on C#'s constructs, with limits tuned for C# on open-source C# libraries and their tests. Where the two differ, the code says why. In short:
+
+- Only `&&` and `||` count towards cognitive complexity, as in Sonar's C# rules, and `throw` adds no path to cyclomatic complexity, so a guard clause counts once.
+- Code under `#if` is measured, parsed with the symbols a file's conditions mostly test for set.
+- Function and file lengths count code lines, not blank or comment-only ones: a function is long from 70 of them, a file from 1000.
+- Nested blocks count every branch, loop, `catch` or `switch` body that holds another control structure, not only top-level statements.
+- Constructors may take five parameters, and lambdas, whose parameters their delegate type sets, are left out of the parameter count.
+- Test files are left out of the parameter-type rules, since an xUnit theory takes strings and numbers by design; primitive parameters fire above half of the typed parameters.
+- Cohesion is measured per class rather than per module, with test methods counting as one member and a file counting its least cohesive class, and only in files with 40 named functions or more. A file has too many functions from 75.
+- File complexity needs its branches spread over three functions or more.
+- Duplication sizes are counted in syntax-tree nodes with wrapper nodes such as argument lists seen through, so a limit means about as much code as in the npm CLI; a copied function is reported from 8 code lines.
+- A file whose types are all marked `[GeneratedCode]` is not scored, as with generated names and `auto-generated` headers.
 
 ## Changing a rule
 

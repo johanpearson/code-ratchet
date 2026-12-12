@@ -4,7 +4,7 @@
 
 It is the .NET version of the [npm package](https://www.npmjs.com/package/code-ratchet), with the same options, config file, exit codes and JSON output, so the [VS Code extension](https://github.com/johanpearson/code-ratchet#in-vs-code) and CI setups work the same way.
 
-> **Early version.** Its rules and limits are the npm package's, not yet tuned for C#. Expect scores to change.
+> **Early version.** Its rules are the npm package's, with limits tuned for C# on open-source C# libraries: lengths count code lines, guard clauses count once, code under `#if` is measured, and constructors and lambdas have their own parameter rules. Scores may still change between minor versions.
 
 The findings cover long or complex methods (cognitive and cyclomatic complexity), deep nesting, long parameter lists, compound conditions, large files and files with many methods, duplicated code, classes with unrelated groups of methods, classes whose interface is mostly strings or built-in types, and long or repeated runs of assertions in tests.
 
