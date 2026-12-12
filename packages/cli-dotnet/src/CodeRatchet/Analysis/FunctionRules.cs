@@ -1,7 +1,5 @@
 // The rules scored on each function, as the npm CLI scores them. Each returns a hit or null; the
 // caller adds the rule's name, the function's line and its name.
-using static CodeRatchet.Analysis.Format;
-
 namespace CodeRatchet.Analysis;
 
 /// <summary>What a rule reports.</summary>
@@ -96,11 +94,4 @@ internal static class FunctionRules
             .Where(result => result.Hit is not null)
             .Select(result => new Finding(result.Rule, fn.Line, $"{fn.Name}: {result.Hit!.Message}", result.Hit.Penalty))
             .Concat(CompoundConditions(fn));
-}
-
-internal static class Format
-{
-    public static string OneDecimal(double value) => value.ToString("F1", System.Globalization.CultureInfo.InvariantCulture);
-
-    public static string Percent(double share) => Ratchet.Number(share * 100);
 }

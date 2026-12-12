@@ -23,6 +23,8 @@ internal static partial class Source
     public static Scored? ScoreOf(SourceFile file, FileRules rules)
     {
         var top = string.Join('\n', file.Text.Split('\n').Take(5));
-        return GeneratedComment().IsMatch(top) ? null : Score.Of(CSharpAnalyzer.Analyse(file.Text), IsTest(file.Path, rules));
+        if (GeneratedComment().IsMatch(top)) return null;
+        var test = IsTest(file.Path, rules);
+        return Score.Of(CSharpAnalyzer.Analyse(file.Text, closeDuplicates: !test), test);
     }
 }

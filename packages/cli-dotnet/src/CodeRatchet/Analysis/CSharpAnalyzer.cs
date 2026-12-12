@@ -8,25 +8,39 @@ namespace CodeRatchet.Analysis;
 
 internal static class CSharpAnalyzer
 {
-    public static FileMetrics Analyse(string text)
+    /// <summary>Source files are searched more closely for duplicated blocks than tests: a smaller minimum, and near-copies.</summary>
+    public static FileMetrics Analyse(string text, bool closeDuplicates = true)
     {
+        var root = CSharpSyntaxTree.ParseText(text).GetRoot();
         var found = new List<Found>();
-        Visit(CSharpSyntaxTree.ParseText(text).GetRoot(), new Context(null, null), found);
+        Visit(root, new Context(null, null), found);
+        var functions = found.Select(fn => new FoundFunction(fn.Node, fn.Metrics with
+        {
+            CyclomaticTotal = fn.Metrics.Cyclomatic + fn.NestedPaths,
+            Callers = CallersOf(fn, found),
+        }, fn.OwnName)).ToList();
         return new FileMetrics
         {
-            Lines = Lines.InFile(text),
-            Functions = [.. found.Select(fn => fn.Metrics with
-            {
-                CyclomaticTotal = fn.Metrics.Cyclomatic + fn.NestedPaths,
-                Callers = CallersOf(fn, found),
-            })],
+            Lines = LinesIn(text),
+            Functions = [.. functions.Select(fn => fn.Metrics)],
             NamedFunctions = found.Count(fn => fn.OwnName is not null),
+            Cohesion = Cohesion.Of(root),
+            Duplicates = Duplicates.Find(root, functions, closeDuplicates),
+            AssertionBlocks = Assertions.Find(root),
         };
     }
 
-    /// <summary>A function found in the file, before callers are counted and nested paths folded in.</summary>
-    private sealed class Found(FunctionMetrics metrics, string? ownName, HashSet<string> uses)
+    /// <summary>A file's lines, not counting the empty one after a final newline.</summary>
+    private static int LinesIn(string text)
     {
+        var body = text.EndsWith('\n') ? text[..^1] : text;
+        return body.Length == 0 ? 0 : body.Count(c => c == '\n') + 1;
+    }
+
+    /// <summary>A function found in the file, before callers are counted and nested paths folded in.</summary>
+    private sealed class Found(SyntaxNode node, FunctionMetrics metrics, string? ownName, HashSet<string> uses)
+    {
+        public SyntaxNode Node { get; } = node;
         public FunctionMetrics Metrics { get; } = metrics;
         public string? OwnName { get; } = ownName;
         /// <summary>Names its own body reads, nested functions left out.</summary>
@@ -74,7 +88,7 @@ internal static class CSharpAnalyzer
             NestedBlocks = Nesting.NestedBlocks(function),
             Conditions = paths.Conditions,
         };
-        return new Found(metrics, ownName, NamesUsedIn(body));
+        return new Found(function, metrics, ownName, NamesUsedIn(body));
     }
 
     /// <summary>The identifiers a body reads, without those of functions nested in it.</summary>

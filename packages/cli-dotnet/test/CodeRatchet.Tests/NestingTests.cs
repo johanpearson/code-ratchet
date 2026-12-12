@@ -16,13 +16,12 @@ public class NestingTests
         Assert.Equal(3, depths["Branches"]);
     }
 
-    [Fact]
-    public void KeepsAnElseIfChainAtItsIfsLevel()
+    [Theory]
+    [InlineData("int F(int a) { if (a == 1) return 1; else if (a == 2) return 2; else if (a == 3) { if (a > 0) return 3; } return 0; }", 2)]
+    [InlineData("void F(object o) { try { using (null as IDisposable) { lock (o) { } } } finally { } }", 0)]
+    public void KeepsElseIfAtItsIfsLevelAndDoesNotCountTryUsingOrLock(string member, int depth)
     {
-        var depths = DepthsIn("""
-            int Chain(int a) { if (a == 1) return 1; else if (a == 2) return 2; else if (a == 3) { if (a > 0) return 3; } return 0; }
-            """);
-        Assert.Equal(2, depths["Chain"]);
+        Assert.Equal(depth, DepthsIn(member)["F"]);
     }
 
     [Fact]
@@ -35,13 +34,6 @@ public class NestingTests
         Assert.Equal(1, depths["Outer"]);
         Assert.Equal(1, depths["Outer › Run callback"]);
         Assert.Equal(1, depths["Local"]);
-    }
-
-    [Fact]
-    public void DoesNotCountTryUsingOrLockAsLevels()
-    {
-        var depths = DepthsIn("void Plain(object o) { try { using (null as IDisposable) { lock (o) { } } } finally { } }");
-        Assert.Equal(0, depths["Plain"]);
     }
 
     [Fact]

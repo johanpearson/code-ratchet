@@ -2,8 +2,6 @@
 // The parameter-type rules are about a class's interface, so test files are left out: an xUnit
 // theory takes strings and numbers by design. (In TypeScript, test callbacks have no typed
 // parameters, so the npm CLI's rules never fire on tests either.)
-using static CodeRatchet.Analysis.Format;
-
 namespace CodeRatchet.Analysis;
 
 internal static class FileRules
@@ -40,7 +38,7 @@ internal static class FileRules
         var mean = outer.Count == 0 ? 0 : (double)paths / outer.Count + 1;
         return paths > Limits.OverallPaths && mean >= Limits.OverallMean
             ? new(0.5 + 0.02 * (paths - Limits.OverallPaths),
-                $"{paths} branches across the file's functions, mean cyclomatic complexity {OneDecimal(mean)} (limits {Limits.OverallPaths} and {Limits.OverallMean})")
+                $"{paths} branches across the file's functions, mean cyclomatic complexity {mean.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)} (limits {Limits.OverallPaths} and {Limits.OverallMean})")
             : null;
     }
 
@@ -87,5 +85,5 @@ internal static class FileRules
     private static Hit? Share(int count, int of, ShareLimit limit) =>
         count < limit.Min || (double)count / of <= limit.Share
             ? null
-            : new(0.5, $"{count} of {of} {limit.What} (limit {Percent(limit.Share)}%)");
+            : new(0.5, $"{count} of {of} {limit.What} (limit {Ratchet.Number(limit.Share * 100)}%)");
 }
