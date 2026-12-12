@@ -34,8 +34,8 @@ internal static class Codebase
 
     /// <summary>Scores the files and sums them up; generated files are not scored, so they are left out.</summary>
     public static CodebaseScores Score(IEnumerable<SourceFile> files, FileRules rules) =>
-        Summarize(files.SelectMany(file => Sized(file) is { } sized ? [sized] : Array.Empty<SizedFile>()).ToList(), rules);
+        Summarize(files.SelectMany(file => Sized(file, rules) is { } sized ? [sized] : Array.Empty<SizedFile>()).ToList(), rules);
 
-    public static SizedFile? Sized(SourceFile file) =>
-        CodeRatchet.Source.ScoreOf(file) is { } scored ? new SizedFile(file.Path, scored.Score, LineCount(file.Text)) : null;
+    public static SizedFile? Sized(SourceFile file, FileRules rules) =>
+        CodeRatchet.Source.ScoreOf(file, rules) is { } scored ? new SizedFile(file.Path, scored.Score, LineCount(file.Text)) : null;
 }

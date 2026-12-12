@@ -53,7 +53,7 @@ internal sealed class Runner(Repo repo, FileRules rules)
     }
 
     private Scored? ScoreNow(string path) =>
-        ReadNow(path) is { } text ? Source.ScoreOf(new SourceFile(path, text)) : null;
+        ReadNow(path) is { } text ? Source.ScoreOf(new SourceFile(path, text), rules) : null;
 
     private List<Change> ChangesSince(string commit)
     {
@@ -65,7 +65,7 @@ internal sealed class Runner(Repo repo, FileRules rules)
             if (ScoreNow(file.Path) is not { } now) continue;
             // An empty file at the base still has a score; only a missing one is new.
             var before = file.BasePath is not null && atBase.TryGetValue(file.BasePath, out var text)
-                ? Source.ScoreOf(new SourceFile(file.BasePath, text))
+                ? Source.ScoreOf(new SourceFile(file.BasePath, text), rules)
                 : null;
             changes.Add(new Change(file.Path, now, before));
         }
@@ -82,7 +82,7 @@ internal sealed class Runner(Repo repo, FileRules rules)
             if (ScoreNow(path) is not { } now) continue;
             var basePath = changed.TryGetValue(path, out var file) ? file.BasePath : path;
             var text = basePath is null ? null : Git.ReadIfAt(repo, commit, basePath);
-            var before = string.IsNullOrEmpty(text) ? null : Source.ScoreOf(new SourceFile(basePath!, text));
+            var before = string.IsNullOrEmpty(text) ? null : Source.ScoreOf(new SourceFile(basePath!, text), rules);
             changes.Add(new Change(path, now, before));
         }
         return changes;
@@ -92,7 +92,7 @@ internal sealed class Runner(Repo repo, FileRules rules)
     private List<SizedFile> ScoreAllNow() =>
         Git.ListFiles(repo)
             .Where(path => Source.IsScored(path, rules))
-            .Select(path => ReadNow(path) is { } text ? Codebase.Sized(new SourceFile(path, text)) : null)
+            .Select(path => ReadNow(path) is { } text ? Codebase.Sized(new SourceFile(path, text), rules) : null)
             .OfType<SizedFile>()
             .ToList();
 

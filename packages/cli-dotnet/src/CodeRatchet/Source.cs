@@ -20,9 +20,9 @@ internal static partial class Source
     public static bool IsTest(string path, FileRules rules) => rules.Test.IsMatch(path);
 
     /// <summary>Null for a generated file, which is not scored.</summary>
-    public static Scored? ScoreOf(SourceFile file)
+    public static Scored? ScoreOf(SourceFile file, FileRules rules)
     {
         var top = string.Join('\n', file.Text.Split('\n').Take(5));
-        return GeneratedComment().IsMatch(top) ? null : Score.Of(CSharpAnalyzer.Analyse(file.Text));
+        return GeneratedComment().IsMatch(top) ? null : Score.Of(CSharpAnalyzer.Analyse(file.Text), IsTest(file.Path, rules));
     }
 }
