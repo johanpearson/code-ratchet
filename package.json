@@ -10,7 +10,7 @@
 		"lint": "biome check .",
 		"format": "biome check --write .",
 		"build": "pnpm --filter code-ratchet build",
-		"check": "pnpm lint && pnpm --filter code-ratchet check && pnpm --filter code-ratchet-vscode check"
+		"check": "pnpm lint && pnpm --filter code-ratchet check && pnpm --filter code-ratchet-conformance check && pnpm --filter code-ratchet-vscode check"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.6.9"
