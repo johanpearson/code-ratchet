@@ -1,5 +1,5 @@
 // The paths through one function body (cyclomatic complexity), its compound branch conditions,
-// and how many of its lines belong to functions nested in it, all in one walk. Nested functions
+// and which of its code lines belong to functions nested in it, all in one walk. Nested functions
 // are left to their own measurement.
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -7,7 +7,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace CodeRatchet.Analysis;
 
-internal sealed record PathMetrics(int Cyclomatic, IReadOnlyList<Condition> Conditions, int NestedLines);
+internal sealed record PathMetrics(int Cyclomatic, IReadOnlyList<Condition> Conditions, IReadOnlySet<int> NestedLines);
 
 internal static class Paths
 {
@@ -15,12 +15,12 @@ internal static class Paths
     {
         var cyclomatic = 1;
         var conditions = new List<Condition>();
-        var nestedLines = 0;
+        var nestedLines = new HashSet<int>();
         void Walk(SyntaxNode node)
         {
             if (node != body && Functions.IsFunction(node))
             {
-                nestedLines += Lines.SpanOf(node);
+                nestedLines.UnionWith(Lines.CodeLinesOf(node));
                 return;
             }
             if (AddsPath(node)) cyclomatic++;
@@ -35,9 +35,11 @@ internal static class Paths
     }
 
     /// <summary>
-    /// Each branch, loop, `catch`, `case`, `&&` and `||` adds a path, and so do `throw` and each `?.`
-    /// chain: each is a way out of the function, or past part of it. `??` does not, because it
-    /// only supplies a default value.
+    /// Each branch, loop, `catch`, `case`, `&&` and `||` adds a path, and so does each `?.` chain: a
+    /// way past part of the function. `??` does not, because it only supplies a default value.
+    /// Unlike the npm CLI, `throw` does not either: C# guards its arguments with `if (x == null)
+    /// throw ...`, and the `if` already counts, so a method with six guard clauses would otherwise
+    /// read as twice as complex as it is.
     /// </summary>
     private static bool AddsPath(SyntaxNode node) => IsBranch(node) || IsWayOut(node);
 
@@ -52,7 +54,6 @@ internal static class Paths
 
     private static bool IsWayOut(SyntaxNode node) => node switch
     {
-        ThrowStatementSyntax or ThrowExpressionSyntax => true,
         BinaryExpressionSyntax binary => binary.IsKind(SyntaxKind.LogicalAndExpression) || binary.IsKind(SyntaxKind.LogicalOrExpression),
         // `a?.b?.c` is one chain: count the outermost `?.` only.
         ConditionalAccessExpressionSyntax access => access.Parent is not ConditionalAccessExpressionSyntax,

@@ -39,9 +39,9 @@ public class ScoreTests
     {
         ["cognitive"] = ("cognitive-complexity", Fn() with { Cognitive = 17 }, 0.6),
         ["cyclomatic"] = ("cyclomatic-complexity", Fn() with { Cyclomatic = 9, CyclomaticTotal = 10 }, 0.36),
-        ["long"] = ("long-function", Fn() with { Lines = 51, Span = 51 }, 0.3),
-        ["very long"] = ("long-function", Fn() with { Lines = 90, Span = 90 }, 0.9),
-        ["long with nested"] = ("long-function", Fn() with { Lines = 20, Span = 71 }, 0.3),
+        ["long"] = ("long-function", Fn() with { Lines = 70, Span = 70 }, 0.3),
+        ["very long"] = ("long-function", Fn() with { Lines = 110, Span = 110 }, 0.9),
+        ["long with nested"] = ("long-function", Fn() with { Lines = 20, Span = 70 }, 0.3),
         ["parameters"] = ("too-many-parameters", Fn() with { Parameters = new(6, 6, 0, 0) }, 0.4),
         ["nested blocks"] = ("nested-blocks", Fn() with { NestedBlocks = 3 }, 0.6),
     };
@@ -59,6 +59,15 @@ public class ScoreTests
     }
 
     [Fact]
+    public void GivesConstructorsOneParameterMoreAndLeavesCallbacksOut()
+    {
+        Assert.Empty(FindingsFor(Fn() with { Constructor = true, Parameters = new(5, 5, 0, 0) }));
+        var finding = Assert.Single(FindingsFor(Fn() with { Constructor = true, Parameters = new(6, 6, 0, 0) }));
+        Assert.Equal(("too-many-parameters", 0.2), (finding.Rule, finding.Penalty));
+        Assert.Empty(FindingsFor(Fn() with { Named = false, Parameters = new(6, 0, 0, 0) }));
+    }
+
+    [Fact]
     public void LeavesLambdasInsideANamedFunctionToItsCyclomaticComplexity()
     {
         Assert.Empty(FindingsFor(Fn() with { Cyclomatic = 12, CyclomaticTotal = 12, InsideNamed = true, Named = false }));
@@ -67,7 +76,7 @@ public class ScoreTests
     [Fact]
     public void FindsAHubFunctionAndCompoundConditions()
     {
-        var hub = Fn() with { Lines = 60, Span = 60, Cognitive = 20, MaxNesting = 3, Callers = 2, Conditions = [new(9, 2), new(10, 1)] };
+        var hub = Fn() with { Lines = 75, Span = 75, Cognitive = 20, MaxNesting = 3, Callers = 2, Conditions = [new(9, 2), new(10, 1)] };
         var findings = FindingsFor(hub);
         Assert.Contains(findings, f => f.Rule == "hub-function" && f.Penalty == 1);
         var condition = Assert.Single(findings, f => f.Rule == "compound-condition");

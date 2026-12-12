@@ -19,10 +19,22 @@ public class PathsTests
     }
 
     [Fact]
-    public void CountsThrowAndEachConditionalAccessChainButNotCoalesce()
+    public void CountsEachConditionalAccessChainButNotThrowOrCoalesce()
     {
-        // if +1, throw +1, one `?.` chain +1, the throw expression +1; `??` adds nothing.
-        Assert.Equal(5, CyclomaticOf("string F(string? s) { if (s is null) throw new ArgumentException(); return s?.Trim()?.ToUpper() ?? throw new InvalidOperationException(); }"));
+        // if +1, one `?.` chain +1; the throw statement, the throw expression and `??` add nothing.
+        Assert.Equal(3, CyclomaticOf("string F(string? s) { if (s is null) throw new ArgumentException(); return s?.Trim()?.ToUpper() ?? throw new InvalidOperationException(); }"));
+    }
+
+    [Fact]
+    public void CountsGuardClausesOnceEach()
+    {
+        Assert.Equal(3, CyclomaticOf("""
+            void F(string a, string b)
+            {
+                if (a == null) throw new ArgumentNullException(nameof(a));
+                if (b == null) throw new ArgumentNullException(nameof(b));
+            }
+            """));
     }
 
     [Fact]
@@ -65,5 +77,43 @@ public class PathsTests
             }
             """)["Outer"];
         Assert.Equal((3, 6), (fn.Lines, fn.Span));
+    }
+
+    [Fact]
+    public void CountsCodeLinesOnly()
+    {
+        var fn = Measure.Function("""
+            string F()
+            {
+                // a comment
+
+                /* a block
+                   comment */
+                return @"a
+            b";
+            }
+            """);
+        Assert.Equal(5, fn.Lines);
+    }
+
+    [Fact]
+    public void MeasuresCodeUnderTheSymbolsThatPreprocessorConditionsTestFor()
+    {
+        var fn = Measure.Function("""
+            int F(int a)
+            {
+            #if HAVE_FEATURE
+                if (a > 0) return 1;
+            #endif
+            #if !LEGACY
+                if (a < 0) return -1;
+            #else
+                if (a < -10) return -1;
+                if (a < -20) return -2;
+            #endif
+                return 0;
+            }
+            """);
+        Assert.Equal(3, fn.Cyclomatic);
     }
 }

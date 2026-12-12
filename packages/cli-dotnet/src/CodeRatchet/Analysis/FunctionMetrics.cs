@@ -8,13 +8,20 @@ internal sealed record FunctionMetrics
 {
     public required string Name { get; init; }
     public required int Line { get; init; }
-    /// <summary>Lines the function spans, minus lines of functions nested inside it.</summary>
+    /// <summary>
+    /// Code lines of the function, minus those of functions nested inside it. Unlike the npm CLI,
+    /// which counts every line it spans, blank lines and comment-only lines are left out: C# puts
+    /// braces on lines of their own and documents members in XML comments, so the same logic takes
+    /// more lines than in JavaScript, and a limit on code lines means the same in both styles.
+    /// </summary>
     public int Lines { get; init; }
-    /// <summary>Lines the function spans, nested functions included.</summary>
+    /// <summary>Code lines of the function, nested functions included.</summary>
     public int Span { get; init; }
     /// <summary>A member, local function or lambda assigned to a name; false for a callback.</summary>
     public bool Named { get; init; } = true;
     public Parameters Parameters { get; init; } = Parameters.None;
+    /// <summary>An instance constructor, which takes the dependencies its class is given.</summary>
+    public bool Constructor { get; init; }
     public int Cognitive { get; init; }
     public int Cyclomatic { get; init; } = 1;
     /// <summary>
@@ -26,7 +33,7 @@ internal sealed record FunctionMetrics
     public bool InsideNamed { get; init; }
     /// <summary>Deepest nesting of control structures; `else if` does not add a level.</summary>
     public int MaxNesting { get; init; }
-    /// <summary>Top-level statements of the body that nest control structures two or more deep.</summary>
+    /// <summary>Bodies of branches, loops, `catch` clauses and `switch` sections that hold another control structure.</summary>
     public int NestedBlocks { get; init; }
     public IReadOnlyList<Condition> Conditions { get; init; } = [];
     /// <summary>Other functions in the file that use this one by name.</summary>
@@ -42,6 +49,8 @@ internal sealed record Parameters(int Count, int Typed, int Strings, int Primiti
 internal sealed record FileMetrics
 {
     public int Lines { get; init; }
+    /// <summary>Lines that hold code: blank lines and comment-only lines left out.</summary>
+    public int CodeLines { get; init; }
     public IReadOnlyList<FunctionMetrics> Functions { get; init; } = [];
     /// <summary>Functions with a name of their own: members, local functions and named lambdas.</summary>
     public int NamedFunctions { get; init; }

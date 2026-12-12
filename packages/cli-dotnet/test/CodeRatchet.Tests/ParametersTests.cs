@@ -12,6 +12,13 @@ public class ParametersTests
     }
 
     [Fact]
+    public void MarksInstanceConstructors()
+    {
+        var functions = Measure.Functions("public C(int a) { }  void M(int a) { }");
+        Assert.Equal((true, false), (functions["C"].Constructor, functions["M"].Constructor));
+    }
+
+    [Fact]
     public void LeavesLambdaParametersWithoutWrittenTypesUntyped()
     {
         var functions = Measure.Functions("Func<int, int, int> add = (a, b) => a + b;  Func<string, int> length = (string s) => s.Length;");

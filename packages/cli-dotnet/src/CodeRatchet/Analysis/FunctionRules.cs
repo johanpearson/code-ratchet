@@ -57,10 +57,19 @@ internal static class FunctionRules
             ? new(0.4 * (fn.MaxNesting - Limits.Nesting), $"nested {fn.MaxNesting} deep (limit {Limits.Nesting})")
             : null;
 
-    private static Hit? TooManyParameters(FunctionMetrics fn) =>
-        fn.Parameters.Count > Limits.Parameters
-            ? new(0.2 * (fn.Parameters.Count - Limits.Parameters), $"{fn.Parameters.Count} parameters (limit {Limits.Parameters})")
+    /// <summary>
+    /// Unlike the npm CLI, a callback is left out: a C# lambda takes the parameters its delegate
+    /// type gives it, which its author does not choose. A constructor has a limit of its own, since
+    /// it takes the services its class depends on.
+    /// </summary>
+    private static Hit? TooManyParameters(FunctionMetrics fn)
+    {
+        if (!fn.Named) return null;
+        var limit = fn.Constructor ? Limits.ConstructorParameters : Limits.Parameters;
+        return fn.Parameters.Count > limit
+            ? new(0.2 * (fn.Parameters.Count - limit), $"{fn.Parameters.Count} parameters (limit {limit})")
             : null;
+    }
 
     private static Hit? HubFunction(FunctionMetrics fn) =>
         IsHub(fn)
@@ -69,7 +78,7 @@ internal static class FunctionRules
 
     private static Hit? NestedBlocks(FunctionMetrics fn) =>
         fn.NestedBlocks > Limits.NestedBlocks
-            ? new(0.3 * (fn.NestedBlocks - Limits.NestedBlocks), $"{fn.NestedBlocks} separate blocks nested two or more deep")
+            ? new(0.3 * (fn.NestedBlocks - Limits.NestedBlocks), $"{fn.NestedBlocks} blocks that nest another control structure")
             : null;
 
     /// <summary>

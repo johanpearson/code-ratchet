@@ -17,9 +17,16 @@ public class FileRulesTests
     [Fact]
     public void FindsALongFileAndTooManyNamedFunctions()
     {
-        var metrics = new FileMetrics { Lines = 500, NamedFunctions = 35, Functions = [Fn()] };
+        var metrics = new FileMetrics { Lines = 1500, CodeLines = 1100, NamedFunctions = 80, Functions = [Fn()] };
         Assert.Equal(0.6, Only(metrics, "long-file").Penalty, 6);
         Assert.Equal(0.55, Only(metrics, "function-count").Penalty, 6);
+    }
+
+    [Fact]
+    public void CountsOnlyCodeLinesTowardsALongFile()
+    {
+        var metrics = new FileMetrics { Lines = 1500, CodeLines = 900, Functions = [Fn()] };
+        Assert.DoesNotContain(Score.Of(metrics, test: false).Findings, f => f.Rule == "long-file");
     }
 
     [Fact]
@@ -29,6 +36,13 @@ public class FileRulesTests
         var metrics = new FileMetrics { Lines = 100, Functions = [.. Enumerable.Repeat(Fn(cyclomatic: 7), 5)] };
         var finding = Only(metrics, "file-complexity");
         Assert.Equal("30 branches across the file's functions, mean cyclomatic complexity 7.0 (limits 25 and 4)", finding.Message);
+    }
+
+    [Fact]
+    public void LeavesBranchesInOneOrTwoFunctionsToTheFunctionRules()
+    {
+        var metrics = new FileMetrics { Lines = 100, Functions = [Fn(cyclomatic: 20), Fn(cyclomatic: 20)] };
+        Assert.DoesNotContain(Score.Of(metrics, test: false).Findings, f => f.Rule == "file-complexity");
     }
 
     [Fact]

@@ -41,8 +41,16 @@ internal static class Duplicates
         return [.. kept.Select(c => c.Duplicate)];
     }
 
+    /// <summary>
+    /// A copied function is reported from this many code lines. The npm CLI reports any copy of 20
+    /// nodes or more; in C#, small members repeated with other names are how a family of overloads,
+    /// handlers or test doubles is written, and a copy that short costs little to keep in step.
+    /// </summary>
+    private const int CopiedMinLines = 8;
+
     private static IEnumerable<Located> CopiedFunctions(IReadOnlyList<FoundFunction> found) =>
         Copies.Find(found, new Shape<FoundFunction>(fn => [fn.Node], Blanking.NamesAndLiterals))
+            .Where(copy => copy.Item.Metrics.Span >= CopiedMinLines)
             .Select(copy => Function(CopyKind.Function, copy.Item, copy.Original, copy.Nodes));
 
     private static IEnumerable<Located> SimilarFunctions(IReadOnlyList<FoundFunction> found)
