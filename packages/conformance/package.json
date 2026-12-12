@@ -1,0 +1,18 @@
+{
+	"name": "code-ratchet-conformance",
+	"private": true,
+	"description": "Black-box tests that any code-ratchet CLI must pass, whatever language it scores",
+	"license": "MIT",
+	"type": "module",
+	"scripts": {
+		"typecheck": "tsc -p tsconfig.json",
+		"test": "vitest run",
+		"check": "pnpm typecheck && pnpm test"
+	},
+	"devDependencies": {
+		"@types/node": "^26.6.11",
+		"ajv": "^8.20.0",
+		"typescript": "^7.0.2",
+		"vitest": "^5.1.2"
+	}
+}
