@@ -17,6 +17,11 @@
 					"type": "json",
 					"path": "packages/vscode/package.json",
 					"jsonpath": "$.version"
+				},
+				{
+					"type": "xml",
+					"path": "packages/cli-dotnet/src/CodeRatchet/CodeRatchet.csproj",
+					"xpath": "//Project/PropertyGroup/Version"
 				}
 			]
 		}

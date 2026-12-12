@@ -8,3 +8,7 @@ out-e2e/
 # Copied into the npm package when it is packed.
 packages/cli-js/README.md
 packages/cli-js/schema/
+# .NET build output.
+bin/
+obj/
+*.nupkg

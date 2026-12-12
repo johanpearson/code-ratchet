@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CodeRatchet/CodeRatchet.csproj" />
+  </Folder>
+  <Folder Name="/test/">
+    <Project Path="test/CodeRatchet.Tests/CodeRatchet.Tests.csproj" />
+  </Folder>
+</Solution>

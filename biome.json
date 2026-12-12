@@ -8,6 +8,8 @@
 			"!**/.vscode-test",
 			"!**/out-e2e",
 			"!**/out",
+			"!**/bin",
+			"!**/obj",
 			"!**/node_modules",
 			"!pnpm-lock.yaml",
 			"!**/*.md"

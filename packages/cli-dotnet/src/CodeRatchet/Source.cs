@@ -1,0 +1,28 @@
+// Which files are scored, which count as tests, and how one file's text becomes a score.
+using System.Text.RegularExpressions;
+using CodeRatchet.Analysis;
+
+namespace CodeRatchet;
+
+internal sealed record SourceFile(string Path, string Text);
+
+internal static partial class Source
+{
+    // Roslyn's own rules for generated code: these file names, or a comment at the top.
+    [GeneratedRegex(@"(\.designer|\.generated|\.g|\.g\.i)\.cs$|(^|/)TemporaryGeneratedFile_[^/]*$", RegexOptions.IgnoreCase)]
+    private static partial Regex GeneratedName();
+
+    [GeneratedRegex(@"<auto-?generated|@generated\b", RegexOptions.IgnoreCase)]
+    private static partial Regex GeneratedComment();
+
+    public static bool IsScored(string path, FileRules rules) => rules.Source.IsMatch(path) && !GeneratedName().IsMatch(path);
+
+    public static bool IsTest(string path, FileRules rules) => rules.Test.IsMatch(path);
+
+    /// <summary>Null for a generated file, which is not scored.</summary>
+    public static Scored? ScoreOf(SourceFile file)
+    {
+        var top = string.Join('\n', file.Text.Split('\n').Take(5));
+        return GeneratedComment().IsMatch(top) ? null : Score.Of(CSharpAnalyzer.Analyse(file.Text));
+    }
+}
