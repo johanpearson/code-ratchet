@@ -7,6 +7,10 @@
 
 A change to a rule or a limit changes scores in every project that upgrades. Use `feat!:` for it, so it gets its own minor version before 1.0 and a major version after, and describe the effect in the pull request.
 
+## Changing the JSON output
+
+`--format json` is a contract with other tools, such as the VS Code extension. [`schema/output.schema.json`](schema/output.schema.json) states it, and the tests check the output against it. Change the schema in the same pull request. Adding an optional property is fine. A change that could break a reader (removing or renaming a property, or changing its type or meaning) bumps `schemaVersion` and is a `feat!:`.
+
 ## Screenshots
 
 `docs/images/vscode.png` is taken by a script. On Windows, run `pnpm build`, then `pnpm --filter code-ratchet-vscode screenshot`. It opens VS Code on a small demo repo, edits a file a few times so the Overview has a trend, arranges the window and saves the picture. It takes about half a minute. Other windows may cover it, but don't move or resize it. Retake it when the extension's look changes.

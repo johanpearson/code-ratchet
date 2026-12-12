@@ -39,6 +39,8 @@ src/engine.ts scores 8.4, down from 8.7 on main
   src/engine.ts:595  cognitive-complexity  decideApproval: cognitive complexity 46 (limit 15)  (−2.05)
 ```
 
+The JSON output follows [`schema/output.schema.json`](schema/output.schema.json), which ships in the package. A change that could break a reader bumps its `schemaVersion`.
+
 It exits with:
 - **0** when no file got worse
 - **1** when a file got worse, or a new file is below 10

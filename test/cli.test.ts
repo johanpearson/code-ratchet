@@ -3,6 +3,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
+import { schemaErrors } from "./output-schema.ts";
 
 const cli = join(import.meta.dirname, "../src/cli.ts");
 let root = "";
@@ -49,6 +50,7 @@ describe("code-ratchet", () => {
 		const { code, stdout } = run("--format", "json", "--list");
 		expect(code).toBe(1);
 		const report = JSON.parse(stdout);
+		expect(schemaErrors(report)).toEqual([]);
 		expect(report.passed).toBe(false);
 		expect(report.files.map((f: { path: string; passed: boolean }) => [f.path, f.passed])).toEqual([
 			["clean.ts", true],
@@ -83,6 +85,7 @@ describe("code-ratchet", () => {
 			join(root, "nested.ts"),
 		);
 		const report = JSON.parse(stdout);
+		expect(schemaErrors(report)).toEqual([]);
 		expect(
 			report.files.map((f: { path: string; baseScore: number | null }) => [f.path, f.baseScore]),
 		).toEqual([
