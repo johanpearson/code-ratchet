@@ -8,9 +8,14 @@ internal sealed record FunctionMetrics
 {
     public required string Name { get; init; }
     public required int Line { get; init; }
-    /// <summary>Lines the function spans, minus lines of functions nested inside it.</summary>
+    /// <summary>
+    /// Code lines of the function, minus those of functions nested inside it. Unlike the npm CLI,
+    /// which counts every line it spans, blank lines and comment-only lines are left out: C# puts
+    /// braces on lines of their own and documents members in XML comments, so the same logic takes
+    /// more lines than in JavaScript, and a limit on code lines means the same in both styles.
+    /// </summary>
     public int Lines { get; init; }
-    /// <summary>Lines the function spans, nested functions included.</summary>
+    /// <summary>Code lines of the function, nested functions included.</summary>
     public int Span { get; init; }
     /// <summary>A member, local function or lambda assigned to a name; false for a callback.</summary>
     public bool Named { get; init; } = true;
@@ -26,7 +31,7 @@ internal sealed record FunctionMetrics
     public bool InsideNamed { get; init; }
     /// <summary>Deepest nesting of control structures; `else if` does not add a level.</summary>
     public int MaxNesting { get; init; }
-    /// <summary>Top-level statements of the body that nest control structures two or more deep.</summary>
+    /// <summary>Bodies of branches, loops, `catch` clauses and `switch` sections that hold another control structure.</summary>
     public int NestedBlocks { get; init; }
     public IReadOnlyList<Condition> Conditions { get; init; } = [];
     /// <summary>Other functions in the file that use this one by name.</summary>

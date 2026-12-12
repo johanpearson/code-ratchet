@@ -69,7 +69,7 @@ internal static class FunctionRules
 
     private static Hit? NestedBlocks(FunctionMetrics fn) =>
         fn.NestedBlocks > Limits.NestedBlocks
-            ? new(0.3 * (fn.NestedBlocks - Limits.NestedBlocks), $"{fn.NestedBlocks} separate blocks nested two or more deep")
+            ? new(0.3 * (fn.NestedBlocks - Limits.NestedBlocks), $"{fn.NestedBlocks} blocks that nest another control structure")
             : null;
 
     /// <summary>

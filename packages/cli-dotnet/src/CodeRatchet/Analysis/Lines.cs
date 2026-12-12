@@ -14,5 +14,20 @@ internal static class Lines
         return span.EndLinePosition.Line - span.StartLinePosition.Line + 1;
     }
 
+    /// <summary>
+    /// The 1-based lines of a node that hold code: blank lines and lines with only a comment left
+    /// out, and every line of a string literal that spans several counted.
+    /// </summary>
+    public static HashSet<int> CodeLinesOf(SyntaxNode node)
+    {
+        var lines = new HashSet<int>();
+        foreach (var token in node.DescendantTokens())
+        {
+            var span = token.GetLocation().GetLineSpan();
+            for (var line = span.StartLinePosition.Line; line <= span.EndLinePosition.Line; line++) lines.Add(line + 1);
+        }
+        return lines;
+    }
+
     private static FileLinePositionSpan LineSpanOf(SyntaxNode node) => node.GetLocation().GetLineSpan();
 }

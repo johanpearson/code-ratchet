@@ -5,10 +5,15 @@ internal static class Limits
 {
     public const int Cognitive = 15;
     public const int Cyclomatic = 8;
-    public const int FunctionLines = 50;
-    public const int FunctionLinesHeavy = 80;
+    /// <summary>
+    /// Code lines, so a function is long from 70 of them, nested functions counted or not. The npm
+    /// CLI's 50, 80 and 70 count every line; C# puts braces on lines of their own, and on C# code
+    /// 70 code lines is where a method starts to read as long. The heavier band stays 30 lines wide.
+    /// </summary>
+    public const int FunctionLines = 69;
+    public const int FunctionLinesHeavy = 100;
     /// <summary>A named function with its nested functions included.</summary>
-    public const int FunctionSpan = 70;
+    public const int FunctionSpan = 69;
     public const int Nesting = 3;
     public const int Parameters = 4;
     public const int NestedBlocks = 1;

@@ -11,7 +11,7 @@ internal static class CSharpAnalyzer
     /// <summary>Source files are searched more closely for duplicated blocks than tests: a smaller minimum, and near-copies.</summary>
     public static FileMetrics Analyse(string text, bool closeDuplicates = true)
     {
-        var root = CSharpSyntaxTree.ParseText(text).GetRoot();
+        var root = Parse(text);
         var found = new List<Found>();
         Visit(root, new Context(null, null), found);
         var functions = found.Select(fn => new FoundFunction(fn.Node, fn.Metrics with
@@ -29,6 +29,41 @@ internal static class CSharpAnalyzer
             AssertionBlocks = Assertions.Find(root),
         };
     }
+
+    /// <summary>
+    /// Parses with the symbols the file's `#if` and `#elif` conditions mostly test for being set,
+    /// so the code they guard is measured too. With no symbols, Roslyn reads `#if HAVE_X` blocks as
+    /// disabled text, and a library that guards most of its code by feature or target framework
+    /// would hide its complexity. A symbol mostly tested as `!NET35` stays unset, so the code for
+    /// current frameworks is the code measured. The npm CLI has nothing to compare: JavaScript has
+    /// no preprocessor.
+    /// </summary>
+    internal static SyntaxNode Parse(string text)
+    {
+        var tree = CSharpSyntaxTree.ParseText(text);
+        var votes = new Dictionary<string, int>();
+        var conditions = tree.GetRoot().DescendantTrivia()
+            .Select(trivia => trivia.GetStructure())
+            .OfType<ConditionalDirectiveTriviaSyntax>()
+            .Select(directive => directive.Condition);
+        foreach (var condition in conditions)
+        {
+            foreach (var identifier in condition.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>())
+            {
+                var name = identifier.Identifier.Text;
+                votes[name] = votes.GetValueOrDefault(name) + (IsNegated(identifier, condition) ? -1 : 1);
+            }
+        }
+        var symbols = votes.Where(vote => vote.Value > 0).Select(vote => vote.Key).ToList();
+        return symbols.Count == 0
+            ? tree.GetRoot()
+            : CSharpSyntaxTree.ParseText(text, new CSharpParseOptions(preprocessorSymbols: symbols)).GetRoot();
+    }
+
+    /// <summary>Under an odd number of `!` within the condition.</summary>
+    private static bool IsNegated(SyntaxNode identifier, SyntaxNode condition) =>
+        identifier.Ancestors().TakeWhile(node => node != condition.Parent)
+            .Count(node => node.IsKind(SyntaxKind.LogicalNotExpression)) % 2 == 1;
 
     /// <summary>A file's lines, not counting the empty one after a final newline.</summary>
     private static int LinesIn(string text)
@@ -71,14 +106,14 @@ internal static class CSharpAnalyzer
         var ownName = FunctionNames.OwnNameOf(function);
         var name = FunctionNames.NameOf(function);
         var paths = Paths.Of(body);
-        var span = Lines.SpanOf(function);
+        var code = Lines.CodeLinesOf(function);
         var metrics = new FunctionMetrics
         {
             // An unnamed callback is reported under the function that contains it.
             Name = ownName is null && at.Outer is not null ? $"{at.Outer} › {name}" : name,
             Line = Functions.LineOf(function),
-            Lines = span - paths.NestedLines,
-            Span = span,
+            Lines = code.Count(line => !paths.NestedLines.Contains(line)),
+            Span = code.Count,
             Named = ownName is not null,
             Parameters = ParameterTypes.Of(function),
             Cognitive = Cognitive.Of(body),

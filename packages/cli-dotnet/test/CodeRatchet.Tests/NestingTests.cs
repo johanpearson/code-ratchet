@@ -37,7 +37,7 @@ public class NestingTests
     }
 
     [Fact]
-    public void CountsTopLevelStatementsThatNestTwoDeep()
+    public void CountsBodiesThatHoldAnotherControlStructure()
     {
         var fn = Measure.Function("""
             void Blocks(int a)
@@ -48,5 +48,35 @@ public class NestingTests
             }
             """);
         Assert.Equal(2, fn.NestedBlocks);
+    }
+
+    [Fact]
+    public void CountsBlocksNestedInsideOneLoopSeparately()
+    {
+        // The loop body, the `if` body and the `else` body each hold another control structure.
+        var fn = Measure.Function("""
+            void Scan(int[] xs)
+            {
+                foreach (var x in xs)
+                {
+                    if (x > 0) { if (x > 1) { } }
+                    else { while (x < 0) { } }
+                }
+            }
+            """);
+        Assert.Equal(3, fn.NestedBlocks);
+    }
+
+    [Fact]
+    public void LeavesFlatBranchesAndElseIfChainsOut()
+    {
+        var fn = Measure.Function("""
+            void Flat(int a)
+            {
+                if (a > 0) { } else if (a < 0) { } else { }
+                foreach (var c in "ab") { }
+            }
+            """);
+        Assert.Equal(0, fn.NestedBlocks);
     }
 }

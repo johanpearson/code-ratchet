@@ -14,9 +14,39 @@ internal static class Nesting
         return body is null || Functions.IsFunction(body) ? 0 : Deepest(body, 0);
     }
 
-    /// <summary>Top-level statements of a block body that nest control structures two or more deep.</summary>
-    public static int NestedBlocks(SyntaxNode function) =>
-        Functions.BodyOf(function) is BlockSyntax block ? block.Statements.Count(s => Deepest(s, 0) >= 2) : 0;
+    /// <summary>
+    /// Bodies of branches, loops, `catch` clauses and `switch` sections that hold another control
+    /// structure, at any depth. The npm CLI counts only the top-level statements of the function
+    /// that nest two deep; C# methods often wrap their logic in one `foreach` or `try`, and then
+    /// every bump sits inside that one statement and would count once.
+    /// </summary>
+    public static int NestedBlocks(SyntaxNode function)
+    {
+        var body = Functions.BodyOf(function);
+        return body is null ? 0 : Inside(body).SelectMany(BodiesOf).Count(HoldsControl);
+    }
+
+    private static IEnumerable<SyntaxNode> BodiesOf(SyntaxNode node) => node switch
+    {
+        IfStatementSyntax branch when branch.Else is { Statement: not IfStatementSyntax } otherwise => [branch.Statement, otherwise.Statement],
+        IfStatementSyntax branch => [branch.Statement],
+        ForStatementSyntax loop => [loop.Statement],
+        CommonForEachStatementSyntax loop => [loop.Statement],
+        WhileStatementSyntax loop => [loop.Statement],
+        DoStatementSyntax loop => [loop.Statement],
+        CatchClauseSyntax handler => [handler.Block],
+        SwitchSectionSyntax section => [section],
+        _ => [],
+    };
+
+    /// <summary>A control structure inside the body, the body itself left out unless it is a `switch` section's statement.</summary>
+    private static bool HoldsControl(SyntaxNode body) =>
+        Inside(body).Any(node => (node != body || body is SwitchSectionSyntax) && Opens(node) && node is not CatchClauseSyntax);
+
+    /// <summary>A node and what is inside it, without functions nested in it.</summary>
+    private static IEnumerable<SyntaxNode> Inside(SyntaxNode node) =>
+        node.DescendantNodesAndSelf(child => child == node || !Functions.IsFunction(child))
+            .Where(child => child == node || !Functions.IsFunction(child));
 
     private static int Deepest(SyntaxNode node, int depth)
     {
