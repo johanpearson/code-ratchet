@@ -1,0 +1,115 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://github.com/johanpearson/code-ratchet/blob/main/schema/output.schema.json",
+	"title": "code-ratchet --format json",
+	"description": "What `code-ratchet --format json` prints, whatever language it scores. Readers such as the VS Code extension rely on this and nothing else. A change that could break a reader bumps schemaVersion; adding an optional property does not.",
+	"type": "object",
+	"required": ["schemaVersion", "passed", "base", "mergeBase", "threshold", "files", "below"],
+	"properties": {
+		"schemaVersion": { "const": 1 },
+		"passed": {
+			"type": "boolean",
+			"description": "True when no file got worse and no new file is below the threshold."
+		},
+		"base": {
+			"type": "string",
+			"description": "The ref the files were compared with, such as origin/main."
+		},
+		"mergeBase": {
+			"type": "string",
+			"description": "The commit where the branch left base."
+		},
+		"threshold": { "$ref": "#/$defs/score", "description": "The score a new file must reach." },
+		"files": {
+			"type": "array",
+			"description": "The changed files, or the files given with --file.",
+			"items": { "$ref": "#/$defs/file" }
+		},
+		"below": {
+			"type": "array",
+			"description": "Every scored file below the threshold, worst first; with --file, only among the files given.",
+			"items": {
+				"type": "object",
+				"required": ["path", "score"],
+				"properties": {
+					"path": { "$ref": "#/$defs/path" },
+					"score": { "$ref": "#/$defs/score" }
+				}
+			}
+		},
+		"codebase": {
+			"$ref": "#/$defs/codebaseScores",
+			"description": "The whole codebase's figures. Absent when only given files were scored (--file)."
+		},
+		"codebaseAtBase": {
+			"$ref": "#/$defs/codebaseScores",
+			"description": "The same figures at the merge base. Present only with --list."
+		}
+	},
+	"$defs": {
+		"path": {
+			"type": "string",
+			"minLength": 1,
+			"description": "A path relative to the repo root, with forward slashes."
+		},
+		"score": { "type": "number", "minimum": 1, "maximum": 10 },
+		"file": {
+			"type": "object",
+			"required": ["path", "score", "baseScore", "passed", "problem", "findings"],
+			"properties": {
+				"path": { "$ref": "#/$defs/path" },
+				"score": { "$ref": "#/$defs/score" },
+				"baseScore": {
+					"description": "The score at the merge base; null for a new file.",
+					"oneOf": [{ "$ref": "#/$defs/score" }, { "type": "null" }]
+				},
+				"passed": { "type": "boolean" },
+				"problem": {
+					"description": "Why the file failed, as a phrase that follows its path; null when it passed.",
+					"type": ["string", "null"]
+				},
+				"findings": { "type": "array", "items": { "$ref": "#/$defs/finding" } }
+			}
+		},
+		"finding": {
+			"type": "object",
+			"required": ["rule", "line", "message", "penalty"],
+			"properties": {
+				"rule": {
+					"type": "string",
+					"pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+					"description": "The rule's id in kebab-case, such as nesting-depth. Readers must accept ids they don't know."
+				},
+				"line": {
+					"type": "integer",
+					"minimum": 1,
+					"description": "The 1-based line it points at."
+				},
+				"message": { "type": "string" },
+				"penalty": {
+					"type": "number",
+					"exclusiveMinimum": 0,
+					"description": "How much it takes off the file's score."
+				}
+			}
+		},
+		"codebaseScores": {
+			"type": "object",
+			"required": ["source", "tests"],
+			"properties": {
+				"source": { "$ref": "#/$defs/codebaseScore" },
+				"tests": { "$ref": "#/$defs/codebaseScore" }
+			}
+		},
+		"codebaseScore": {
+			"type": "object",
+			"required": ["files", "weighted", "mean", "atTen"],
+			"properties": {
+				"files": { "type": "integer", "minimum": 0 },
+				"weighted": { "$ref": "#/$defs/score", "description": "The mean score weighted by lines." },
+				"mean": { "$ref": "#/$defs/score" },
+				"atTen": { "type": "integer", "minimum": 0, "description": "How many files score 10." }
+			}
+		}
+	}
+}
