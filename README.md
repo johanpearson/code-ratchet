@@ -131,7 +131,7 @@ const result = scoreSource({ path: "src/a.ts" as RepoPath, text }, DEFAULT_CONFI
 
 ### In VS Code
 
-The [code-ratchet extension](extension/README.md) scores each file when you open it and when it changes on disk. It shows findings at their lines, and the file's and the codebase's scores in the status bar. Its sidebar shows the codebase score against `main` with its trend, and the files that got worse, improved, or are below 10, each with its findings. Files that got worse or improved are marked in the Explorer. Download `code-ratchet.vsix` from a [release](https://github.com/johanpearson/code-ratchet/releases) and install it with **Extensions → … → Install from VSIX…**. It runs the project's own installed `code-ratchet`.
+The [code-ratchet extension](packages/vscode/README.md) scores each file when you open it and when it changes on disk. It shows findings at their lines, and the file's and the codebase's scores in the status bar. Its sidebar shows the codebase score against `main` with its trend, and the files that got worse, improved, or are below 10, each with its findings. Files that got worse or improved are marked in the Explorer. Download `code-ratchet.vsix` from a [release](https://github.com/johanpearson/code-ratchet/releases) and install it with **Extensions → … → Install from VSIX…**. It runs the project's own installed `code-ratchet`.
 
 Without the extension, a task can put all findings in the Problems panel. Add this task to `.vscode/tasks.json`, then run it with **Terminal → Run Task… → code-ratchet**.
 

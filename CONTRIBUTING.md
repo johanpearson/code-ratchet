@@ -3,6 +3,16 @@
 1. Run `pnpm install`, then `pnpm check` before you open a pull request. It runs lint, typecheck and tests, builds the package, and runs the built CLI on this repo. No file may score lower than on `main`, and new files must score 10.
 2. Give the pull request a [Conventional Commit](https://www.conventionalcommits.org/) title, such as `fix: ...`, `feat: ...` or `feat!: ...` for a breaking change. Pull requests are squash-merged, and release-please reads the titles to choose the next version and write the changelog.
 
+## Layout
+
+The repo is a pnpm workspace:
+
+- `packages/cli-js`: the `code-ratchet` npm package, which scores JavaScript and TypeScript.
+- `packages/vscode`: the VS Code extension. It reads the CLI's JSON output and imports nothing from it.
+- `schema/output.schema.json`: the JSON output's contract, shared by both. It is copied into the npm package when it is packed, along with the root README.
+
+One release versions all of them together.
+
 ## Changing a rule
 
 A change to a rule or a limit changes scores in every project that upgrades. Use `feat!:` for it, so it gets its own minor version before 1.0 and a major version after, and describe the effect in the pull request.

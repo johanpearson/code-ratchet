@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { Ajv2020 } from "ajv/dist/2020.js";
 
 const schema = JSON.parse(
-	readFileSync(join(import.meta.dirname, "../schema/output.schema.json"), "utf8"),
+	readFileSync(join(import.meta.dirname, "../../../schema/output.schema.json"), "utf8"),
 );
 const validate = new Ajv2020({ allErrors: true, strict: true }).compile(schema);
 

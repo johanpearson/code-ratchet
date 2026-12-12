@@ -10,7 +10,12 @@
 			"extra-files": [
 				{
 					"type": "json",
-					"path": "extension/package.json",
+					"path": "packages/cli-js/package.json",
+					"jsonpath": "$.version"
+				},
+				{
+					"type": "json",
+					"path": "packages/vscode/package.json",
 					"jsonpath": "$.version"
 				}
 			]

@@ -1,69 +1,18 @@
 {
-	"name": "code-ratchet",
+	"name": "code-ratchet-repo",
 	"version": "0.3.0",
-	"description": "Score each JavaScript and TypeScript file from 1 to 10 and fail CI when a changed file scores lower than on main",
-	"keywords": [
-		"code-quality",
-		"complexity",
-		"duplication",
-		"ratchet",
-		"ci",
-		"typescript",
-		"static-analysis"
-	],
-	"homepage": "https://github.com/johanpearson/code-ratchet#readme",
-	"bugs": {
-		"url": "https://github.com/johanpearson/code-ratchet/issues"
-	},
+	"private": true,
+	"description": "The code-ratchet workspace: the npm CLI in packages/cli-js and the VS Code extension in packages/vscode",
 	"license": "MIT",
-	"repository": {
-		"type": "git",
-		"url": "git+https://github.com/johanpearson/code-ratchet.git"
-	},
-	"type": "module",
-	"exports": {
-		".": {
-			"types": "./dist/index.d.ts",
-			"default": "./dist/index.js"
-		},
-		"./package.json": "./package.json",
-		"./schema/output.schema.json": "./schema/output.schema.json"
-	},
-	"types": "./dist/index.d.ts",
-	"bin": {
-		"code-ratchet": "dist/cli.js"
-	},
-	"files": [
-		"dist",
-		"!dist/**/*.map",
-		"schema"
-	],
-	"engines": {
-		"node": ">=20"
-	},
 	"packageManager": "pnpm@10.33.0",
-	"publishConfig": {
-		"access": "public"
-	},
 	"scripts": {
-		"build": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.build.json",
-		"ratchet": "node src/cli.ts",
+		"ratchet": "node packages/cli-js/src/cli.ts",
 		"lint": "biome check .",
 		"format": "biome check --write .",
-		"typecheck": "tsc -p tsconfig.json",
-		"test": "vitest run",
-		"check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build && node dist/cli.js && pnpm --filter code-ratchet-vscode check",
-		"prepublishOnly": "pnpm check"
-	},
-	"dependencies": {
-		"oxc-parser": "0.162.0",
-		"zod": "^4.6.7"
+		"build": "pnpm --filter code-ratchet build",
+		"check": "pnpm lint && pnpm --filter code-ratchet check && pnpm --filter code-ratchet-vscode check"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "2.6.9",
-		"@types/node": "^26.6.11",
-		"ajv": "^8.20.0",
-		"typescript": "^7.0.2",
-		"vitest": "^5.1.2"
+		"@biomejs/biome": "2.6.9"
 	}
 }

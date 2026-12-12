@@ -53,6 +53,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - run: npm publish --access public
+        working-directory: packages/cli-js
 
   extension:
     needs: release-please
@@ -72,7 +73,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter code-ratchet-vscode package
-      - run: gh release upload "$TAG" extension/code-ratchet.vsix --clobber
+      - run: gh release upload "$TAG" packages/vscode/code-ratchet.vsix --clobber
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.release-please.outputs.tag_name }}

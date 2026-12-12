@@ -6,9 +6,9 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { ignoredPaths, repoRoot } from "../src/git.ts";
 import { check, findCli, list, NotInstalledError } from "../src/runner.ts";
 
-// The real CLI from this repo, run from source, against a temporary git repo.
+// The real CLI from packages/cli-js, run from source, against a temporary git repo.
 // Vitest runs from the extension folder.
-const cli = resolve("../src/cli.ts");
+const cli = resolve("../cli-js/src/cli.ts");
 let root = "";
 
 beforeAll(() => {

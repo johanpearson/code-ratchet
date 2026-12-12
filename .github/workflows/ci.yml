@@ -32,7 +32,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: code-ratchet-vsix
-          path: extension/code-ratchet.vsix
+          path: packages/vscode/code-ratchet.vsix
           if-no-files-found: error
 
   # Publishes the codebase score for the README badge. The `badges` branch holds one commit with
@@ -54,7 +54,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      - run: node dist/cli.js --format badge > "$RUNNER_TEMP/code-ratchet.json"
+      - run: node packages/cli-js/dist/cli.js --format badge > "$RUNNER_TEMP/code-ratchet.json"
       - name: Push the badge to the badges branch
         run: |
           if git fetch -q origin badges && git show FETCH_HEAD:code-ratchet.json | cmp -s - "$RUNNER_TEMP/code-ratchet.json"; then

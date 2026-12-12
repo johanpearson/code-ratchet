@@ -7,7 +7,9 @@ import type { RepoPath, Revision } from "../src/types.ts";
 
 // The README tells users to copy this task, so its problem matcher must keep matching the CLI's
 // text output.
-const tasks = JSON.parse(readFileSync(join(import.meta.dirname, "../.vscode/tasks.json"), "utf8"));
+const tasks = JSON.parse(
+	readFileSync(join(import.meta.dirname, "../../../.vscode/tasks.json"), "utf8"),
+);
 const { pattern } = tasks.tasks[0].problemMatcher;
 const matcher = new RegExp(pattern.regexp);
 
@@ -50,7 +52,7 @@ describe("VS Code task", () => {
 
 describe("README", () => {
 	it("shows the same task as .vscode/tasks.json", () => {
-		const readme = readFileSync(join(import.meta.dirname, "../README.md"), "utf8");
+		const readme = readFileSync(join(import.meta.dirname, "../../../README.md"), "utf8");
 		const start = readme.indexOf('```json\n{\n  "version"');
 		const snippet = readme.slice(start + "```json\n".length, readme.indexOf("```", start + 3));
 		expect(JSON.parse(snippet)).toEqual(tasks);
