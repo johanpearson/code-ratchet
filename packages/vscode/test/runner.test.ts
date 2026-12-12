@@ -1,14 +1,16 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
+import { dotnetToolIn } from "../src/dotnet-tool.ts";
 import { ignoredPaths, repoRoot } from "../src/git.ts";
-import { check, findCli, list, NotInstalledError } from "../src/runner.ts";
+import { check, findCommand, list, NotInstalledError } from "../src/runner.ts";
 
 // The real CLI from packages/cli-js, run from source, against a temporary git repo.
 // Vitest runs from the extension folder.
 const cli = resolve("../cli-js/src/cli.ts");
+const settings = { node: process.execPath, cli, dotnet: "dotnet" };
 let root = "";
 
 beforeAll(() => {
@@ -26,10 +28,7 @@ beforeAll(() => {
 
 describe("check", () => {
 	it("scores the file with the project's CLI and reads the result", async () => {
-		const result = await check(
-			{ cwd: root, files: [join(root, "a.ts")] },
-			{ node: process.execPath, cli },
-		);
+		const result = await check({ cwd: root, files: [join(root, "a.ts")] }, settings);
 		expect(result.base).toBe("main");
 		expect(result.files).toMatchObject([
 			{
@@ -42,14 +41,13 @@ describe("check", () => {
 	});
 
 	it("rejects with the CLI's message when it cannot run", async () => {
-		const settings = { node: process.execPath, cli };
 		await expect(check({ cwd: tmpdir(), files: [] }, settings)).rejects.toThrow();
 	});
 });
 
 describe("list", () => {
 	it("lists the files below the threshold with the codebase score", async () => {
-		const result = await list(root, { node: process.execPath, cli });
+		const result = await list(root, settings);
 		expect(result.below).toEqual([{ path: "a.ts", score: expect.any(Number) }]);
 		expect(result.codebase).toBeLessThan(10);
 	});
@@ -73,9 +71,79 @@ describe("ignoredPaths", () => {
 	});
 });
 
-describe("findCli", () => {
+/** A folder with a dotnet tool manifest that lists `tools`, and a sub-folder in it. */
+function withManifest(tools: string[]): { folder: string; sub: string } {
+	const folder = mkdtempSync(join(tmpdir(), "ratchet-manifest-"));
+	const entries = Object.fromEntries(
+		tools.map((tool) => [tool, { version: "0.4.0", commands: [tool] }]),
+	);
+	mkdirSync(join(folder, ".config"));
+	writeFileSync(
+		join(folder, ".config", "dotnet-tools.json"),
+		JSON.stringify({ version: 1, tools: entries }),
+	);
+	const sub = join(folder, "src", "App");
+	mkdirSync(sub, { recursive: true });
+	return { folder, sub };
+}
+
+describe("findCommand", () => {
+	const unset = { node: "node", cli: "", dotnet: "dotnet" };
+
 	it("uses the setting when given, and asks to install otherwise", () => {
-		expect(findCli(root, { node: "node", cli: "/x/cli.js" })).toBe("/x/cli.js");
-		expect(() => findCli(root, { node: "node", cli: "" })).toThrow(NotInstalledError);
+		expect(findCommand(root, { ...unset, cli: "/x/cli.js" })).toEqual({
+			program: "node",
+			args: ["/x/cli.js"],
+		});
+		expect(() => findCommand(root, unset)).toThrow(NotInstalledError);
+	});
+
+	it("runs the .NET tool when the nearest tool manifest lists it", () => {
+		const { sub } = withManifest(["dotnet-ef", "Code-Ratchet"]);
+		expect(dotnetToolIn(sub)).toBe(true);
+		expect(findCommand(sub, unset)).toEqual({
+			program: "dotnet",
+			args: ["tool", "run", "code-ratchet", "--"],
+		});
+	});
+
+	it("ignores a manifest without code-ratchet", () => {
+		expect(dotnetToolIn(withManifest(["dotnet-ef"]).sub)).toBe(false);
+	});
+
+	it("prefers the npm package when a project has both", () => {
+		const { folder } = withManifest(["code-ratchet"]);
+		const local = join(folder, "node_modules", "code-ratchet", "dist");
+		mkdirSync(local, { recursive: true });
+		writeFileSync(join(local, "cli.js"), "");
+		expect(findCommand(folder, unset).args).toEqual([join(local, "cli.js")]);
+	});
+});
+
+describe("the .NET tool", () => {
+	it("is run through dotnet with code-ratchet's arguments after `--`", async () => {
+		// A stand-in for dotnet that checks how it was called, then runs the npm CLI in its place.
+		const bin = mkdtempSync(join(tmpdir(), "ratchet-dotnet-"));
+		const fake = join(bin, "dotnet");
+		writeFileSync(
+			fake,
+			`#!${process.execPath}
+const [tool, run, name, separator, ...rest] = process.argv.slice(2);
+if ([tool, run, name, separator].join(" ") !== "tool run code-ratchet --") process.exit(9);
+const { status } = require("node:child_process").spawnSync(process.execPath, [${JSON.stringify(cli)}, ...rest], { stdio: "inherit" });
+process.exit(status ?? 1);
+`,
+		);
+		chmodSync(fake, 0o755);
+		mkdirSync(join(root, ".config"), { recursive: true });
+		writeFileSync(
+			join(root, ".config", "dotnet-tools.json"),
+			JSON.stringify({ tools: { "code-ratchet": {} } }),
+		);
+		const result = await check(
+			{ cwd: root, files: [join(root, "a.ts")] },
+			{ node: "node", cli: "", dotnet: fake },
+		);
+		expect(result.files).toMatchObject([{ path: "a.ts", passed: false }]);
 	});
 });

@@ -1,7 +1,7 @@
 {
 	"name": "code-ratchet-vscode",
 	"displayName": "code-ratchet",
-	"description": "Shows code-ratchet findings and the file's score as you work",
+	"description": "Shows code-ratchet findings and the file's score as you work, for JavaScript, TypeScript and C#",
 	"version": "0.4.0",
 	"publisher": "johanpearson",
 	"license": "MIT",
@@ -27,13 +27,15 @@
 		"complexity",
 		"duplication",
 		"ratchet",
-		"typescript"
+		"typescript",
+		"csharp"
 	],
 	"activationEvents": [
 		"onLanguage:typescript",
 		"onLanguage:typescriptreact",
 		"onLanguage:javascript",
-		"onLanguage:javascriptreact"
+		"onLanguage:javascriptreact",
+		"onLanguage:csharp"
 	],
 	"main": "./out/extension.js",
 	"contributes": {
@@ -96,7 +98,7 @@
 			},
 			{
 				"view": "codeRatchet.files",
-				"contents": "code-ratchet is not installed in this project.\n[Install instructions](https://github.com/johanpearson/code-ratchet#install)\nOr set codeRatchet.cliPath to its dist/cli.js.",
+				"contents": "code-ratchet is not installed in this project.\n[Install instructions](https://github.com/johanpearson/code-ratchet#install)\nFor C#, install the .NET tool: dotnet tool install code-ratchet\nOr set codeRatchet.cliPath to its dist/cli.js.",
 				"when": "codeRatchet.view == notInstalled"
 			},
 			{
@@ -138,7 +140,12 @@
 				"codeRatchet.cliPath": {
 					"type": "string",
 					"default": "",
-					"description": "Path to code-ratchet's dist/cli.js. Empty: the project's node_modules/code-ratchet."
+					"description": "Path to code-ratchet's dist/cli.js. Empty: the project's node_modules/code-ratchet, or else the .NET tool in its tool manifest."
+				},
+				"codeRatchet.dotnetPath": {
+					"type": "string",
+					"default": "dotnet",
+					"description": "The dotnet executable used to run the code-ratchet .NET tool."
 				}
 			}
 		}
