@@ -19,7 +19,12 @@ public class SourceTests
     [InlineData("tests/Cart.cs", true)]
     [InlineData("src/Shop.Tests/Cart.cs", true)]
     [InlineData("src/Shop.UnitTests/Cart.cs", true)]
+    [InlineData("src/UnitTests/Cart.cs", true)]
+    [InlineData("src/IntegrationTests/Cart.cs", true)]
+    [InlineData("test/Shop.Specs/Cart.cs", true)]
     [InlineData("src/Shop/CartTests.cs", true)]
+    [InlineData("src/Shop/CartSpecs.cs", true)]
+    [InlineData("src/Latest/Cart.cs", false)]
     [InlineData("src/Shop/Cart.cs", false)]
     [InlineData("src/Shop/Contest.cs", false)]
     public void CountsTestFoldersProjectsAndFiles(string path, bool test)
