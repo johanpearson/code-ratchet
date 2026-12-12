@@ -12,6 +12,7 @@ internal static class Score
         var findings = metrics.Functions
             .SelectMany(FunctionRules.FindingsFor)
             .Concat(FileRules.FindingsFor(metrics, test))
+            .Concat(CopyRules.FindingsFor(metrics, test))
             .OrderBy(f => f.Line)
             .ThenBy(f => f.Rule, StringComparer.Ordinal)
             .ToList();

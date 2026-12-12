@@ -24,4 +24,11 @@ internal static class Limits
     /// <summary>A file's branches across all its functions, and the mean cyclomatic complexity per function.</summary>
     public const int OverallPaths = 25;
     public const int OverallMean = 4;
+    public const int CohesionGroups = 1;
+    public const int AssertionBlock = 6;
+    /// <summary>A copied function, in syntax-tree nodes.</summary>
+    public const int DuplicateNodes = 20;
+    /// <summary>A copied block of statements, found from this size.</summary>
+    public const int DuplicateBlockNodes = CopiedBlocks.MinSourceBlockNodes;
+    public const int DuplicateAssertions = 3;
 }

@@ -45,4 +45,9 @@ internal sealed record FileMetrics
     public IReadOnlyList<FunctionMetrics> Functions { get; init; } = [];
     /// <summary>Functions with a name of their own: members, local functions and named lambdas.</summary>
     public int NamedFunctions { get; init; }
+    /// <summary>LCOM4: unrelated groups of methods and properties, summed over the file's classes.</summary>
+    public int Cohesion { get; init; }
+    public IReadOnlyList<Duplicate> Duplicates { get; init; } = [];
+    /// <summary>Runs of consecutive assertion statements.</summary>
+    public IReadOnlyList<AssertionBlock> AssertionBlocks { get; init; } = [];
 }
