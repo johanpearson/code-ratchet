@@ -23,8 +23,9 @@ internal static class Config
         Roots: ["."],
         Files: new FileRules(
             Source: new Regex(@"\.cs$"),
-            // Test folders, test projects (Foo.Tests/), and files named like FooTests.cs.
-            Test: new Regex(@"(^|/)(test|tests)/|(^|/)[^/]+\.(Tests?|Specs?|UnitTests|IntegrationTests)/|Tests?\.cs$")),
+            // test/ and tests/ folders, folders and projects named like UnitTests/, Shop.Tests/ or
+            // Shop.Specs/, and files named like CartTests.cs or CartSpecs.cs.
+            Test: new Regex(@"(^|/)(test|tests)/|(^|/)[^/]*(Tests?|Specs?)/|(Tests?|Specs?)\.cs$")),
         Threshold: 10,
         Base: "origin/main");
 
