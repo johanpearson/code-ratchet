@@ -1,5 +1,5 @@
 {
 	// This repo is code-ratchet itself, so it has no node_modules/code-ratchet.
 	// Point the extension at the source CLI instead. Run `pnpm install` first.
-	"codeRatchet.cliPath": "src/cli.ts"
+	"codeRatchet.cliPath": "packages/cli-js/src/cli.ts"
 }

@@ -5,3 +5,6 @@ out/
 out-e2e/
 *.vsix
 .vscode-test/
+# Copied into the npm package when it is packed.
+packages/cli-js/README.md
+packages/cli-js/schema/

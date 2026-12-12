@@ -7,7 +7,7 @@ import { join, resolve } from "node:path";
 import { runTests } from "@vscode/test-electron";
 
 const extensionDir = resolve(__dirname, "../../..");
-const repoRoot = resolve(extensionDir, "..");
+const repoRoot = resolve(extensionDir, "../..");
 
 function fixtureRepo(): string {
 	const root = mkdtempSync(join(tmpdir(), "ratchet-e2e-"));
@@ -21,7 +21,9 @@ function fixtureRepo(): string {
 	git("commit", "-q", "-m", "base");
 	writeFileSync(join(root, "a.ts"), "export function f(a, b, c, d, e) {\n\treturn a;\n}\n");
 	// The extension runs the CLI from the built package, as it would from node_modules.
-	const settings = { "codeRatchet.cliPath": join(repoRoot, "dist", "cli.js") };
+	const settings = {
+		"codeRatchet.cliPath": join(repoRoot, "packages", "cli-js", "dist", "cli.js"),
+	};
 	execFileSync("mkdir", ["-p", join(root, ".vscode")]);
 	writeFileSync(join(root, ".vscode", "settings.json"), JSON.stringify(settings));
 	return root;

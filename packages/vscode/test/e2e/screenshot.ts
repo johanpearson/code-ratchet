@@ -8,7 +8,7 @@ import { join, resolve } from "node:path";
 import { runTests } from "@vscode/test-electron";
 
 const extensionDir = resolve(__dirname, "../../..");
-const repoRoot = resolve(extensionDir, "..");
+const repoRoot = resolve(extensionDir, "../..");
 /** The folder name is in VS Code's window title, so the capture can find the window. */
 const FOLDER = "acme-shop";
 
@@ -102,7 +102,7 @@ export class Cart {
 
 /** VS Code settings for a clean, light picture. */
 const SETTINGS = {
-	"codeRatchet.cliPath": join(repoRoot, "dist", "cli.js"),
+	"codeRatchet.cliPath": join(repoRoot, "packages", "cli-js", "dist", "cli.js"),
 	"workbench.colorTheme": "Default Light Modern",
 	"workbench.startupEditor": "none",
 	"workbench.tips.enabled": false,
