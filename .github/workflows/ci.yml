@@ -35,6 +35,49 @@ jobs:
           path: packages/vscode/code-ratchet.vsix
           if-no-files-found: error
 
+  # The .NET CLI: format, unit tests, then the packed tool as users install it, through the
+  # conformance tests and on this repo's own C# code.
+  dotnet:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/cli-dotnet
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: dotnet format --verify-no-changes
+      - run: dotnet test
+      - run: dotnet pack src/CodeRatchet -c Release -o "$RUNNER_TEMP/nupkg"
+      - name: Install the packed tool
+        run: |
+          version=$(dotnet msbuild src/CodeRatchet -getProperty:Version)
+          dotnet tool install code-ratchet --version "$version" --tool-path "$RUNNER_TEMP/tools" --add-source "$RUNNER_TEMP/nupkg"
+      - run: pnpm --filter code-ratchet-conformance test
+        env:
+          CONFORMANCE_CLI: ${{ runner.temp }}/tools/code-ratchet
+          CONFORMANCE_LANGUAGE: csharp
+      # The ratchet on this repo's own C# code, as annotations on the PR diff.
+      - run: '"$RUNNER_TEMP/tools/code-ratchet" --format github'
+        working-directory: .
+      - uses: actions/upload-artifact@v7
+        with:
+          name: code-ratchet-nupkg
+          path: ${{ runner.temp }}/nupkg/*.nupkg
+          if-no-files-found: error
+
   # Publishes the codebase score for the README badge. The `badges` branch holds one commit with
   # one file, replaced on each push to main; the `main` ruleset doesn't cover it.
   badge:

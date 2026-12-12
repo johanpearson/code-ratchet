@@ -8,21 +8,31 @@
 The repo is a pnpm workspace:
 
 - `packages/cli-js`: the `code-ratchet` npm package, which scores JavaScript and TypeScript.
+- `packages/cli-dotnet`: the `code-ratchet` .NET tool, which scores C#. Same options, config file, exit codes and JSON as the npm package.
 - `packages/vscode`: the VS Code extension. It reads the CLI's JSON output and imports nothing from it.
 - `packages/conformance`: black-box tests that any code-ratchet CLI must pass, whatever language it scores. They make small git repos and check the exit codes, the JSON output against the schema, and how the ratchet compares files with the base.
 - `schema/output.schema.json`: the JSON output's contract, shared by all of them. It is copied into the npm package when it is packed, along with the root README.
 
-One release versions the CLI and the extension together.
+One release versions both CLIs and the extension together.
 
 ## Conformance tests
 
-`pnpm check` runs them against the built npm CLI. To run them against another CLI, give its command and the language profile it scores, from `packages/conformance/src/languages.ts`. For the planned .NET CLI, once it and a `csharp` profile exist:
+`pnpm check` runs them against the built npm CLI. To run them against another CLI, give its command and the language profile it scores, from `packages/conformance/src/languages.ts`. For the .NET CLI, install the packed tool somewhere first:
 
 ```sh
-CONFORMANCE_CLI="dotnet code-ratchet" CONFORMANCE_LANGUAGE=csharp pnpm --filter code-ratchet-conformance test
+cd packages/cli-dotnet
+dotnet pack src/CodeRatchet -c Release -o /tmp/nupkg
+dotnet tool install code-ratchet --version 0.4.0 --tool-path /tmp/tools --add-source /tmp/nupkg
+CONFORMANCE_CLI=/tmp/tools/code-ratchet CONFORMANCE_LANGUAGE=csharp pnpm --filter code-ratchet-conformance test
 ```
 
 They test behaviour that every implementation shares, not scores: a file with a finding must score below 10, but not by a given amount. A behaviour change that every CLI should follow belongs here; one that only concerns how a language is scored belongs in that CLI's own tests.
+
+## The .NET CLI
+
+It needs the .NET 10 SDK. `pnpm check` leaves it out, so you can work on the rest without .NET; CI checks it in its own job. In `packages/cli-dotnet`, run `dotnet format --verify-no-changes` and `dotnet test` before you open a pull request.
+
+It parses C# with Roslyn's syntax tree only, without compiling, so a file is scored on its own. So far it has the nesting rule, with the npm CLI's limit; the other rules are to be ported and tuned for C#.
 
 ## Changing a rule
 
