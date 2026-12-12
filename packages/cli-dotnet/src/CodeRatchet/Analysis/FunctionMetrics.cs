@@ -47,6 +47,8 @@ internal sealed record Parameters(int Count, int Typed, int Strings, int Primiti
 internal sealed record FileMetrics
 {
     public int Lines { get; init; }
+    /// <summary>Lines that hold code: blank lines and comment-only lines left out.</summary>
+    public int CodeLines { get; init; }
     public IReadOnlyList<FunctionMetrics> Functions { get; init; } = [];
     /// <summary>Functions with a name of their own: members, local functions and named lambdas.</summary>
     public int NamedFunctions { get; init; }

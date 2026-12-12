@@ -12,6 +12,7 @@ public class CopyRulesTests
         var metrics = new FileMetrics
         {
             Cohesion = 3,
+            NamedFunctions = Limits.CohesionMinFunctions,
             Duplicates =
             [
                 new(CopyKind.Function, "B", 9, 6, 20, "A", 3),
@@ -26,6 +27,13 @@ public class CopyRulesTests
                 ("duplicate-code", 30, "F has the same outline and size as E (line 15)", 0.4),
             ],
             FindingsFor(metrics, test: false).Select(f => (f.Rule, f.Line, f.Message, f.Penalty)));
+    }
+
+    [Fact]
+    public void LeavesTheCohesionOfSmallFilesOut()
+    {
+        var metrics = new FileMetrics { Cohesion = 3, NamedFunctions = Limits.CohesionMinFunctions - 1 };
+        Assert.Empty(FindingsFor(metrics, test: false));
     }
 
     [Fact]

@@ -17,9 +17,16 @@ public class FileRulesTests
     [Fact]
     public void FindsALongFileAndTooManyNamedFunctions()
     {
-        var metrics = new FileMetrics { Lines = 500, NamedFunctions = 35, Functions = [Fn()] };
+        var metrics = new FileMetrics { Lines = 1500, CodeLines = 1100, NamedFunctions = 80, Functions = [Fn()] };
         Assert.Equal(0.6, Only(metrics, "long-file").Penalty, 6);
         Assert.Equal(0.55, Only(metrics, "function-count").Penalty, 6);
+    }
+
+    [Fact]
+    public void CountsOnlyCodeLinesTowardsALongFile()
+    {
+        var metrics = new FileMetrics { Lines = 1500, CodeLines = 900, Functions = [Fn()] };
+        Assert.DoesNotContain(Score.Of(metrics, test: false).Findings, f => f.Rule == "long-file");
     }
 
     [Fact]

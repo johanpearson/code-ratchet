@@ -7,7 +7,7 @@ internal static class CopyRules
         [.. UnrelatedGroups(metrics), .. DuplicateCode(metrics), .. (test ? AssertionFindings(metrics) : [])];
 
     private static IEnumerable<Finding> UnrelatedGroups(FileMetrics metrics) =>
-        metrics.Cohesion > Limits.CohesionGroups
+        metrics.Cohesion > Limits.CohesionGroups && metrics.NamedFunctions >= Limits.CohesionMinFunctions
             ? [new Finding("unrelated-groups", 1,
                 $"{metrics.Cohesion} unrelated groups of functions (LCOM4; limit {Limits.CohesionGroups})",
                 0.2 * (metrics.Cohesion - Limits.CohesionGroups))]

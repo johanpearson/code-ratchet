@@ -22,6 +22,7 @@ internal static class CSharpAnalyzer
         return new FileMetrics
         {
             Lines = LinesIn(text),
+            CodeLines = Lines.CodeLinesOf(root).Count,
             Functions = [.. functions.Select(fn => fn.Metrics)],
             NamedFunctions = found.Count(fn => fn.OwnName is not null),
             Cohesion = Cohesion.Of(root),
@@ -64,6 +65,32 @@ internal static class CSharpAnalyzer
     private static bool IsNegated(SyntaxNode identifier, SyntaxNode condition) =>
         identifier.Ancestors().TakeWhile(node => node != condition.Parent)
             .Count(node => node.IsKind(SyntaxKind.LogicalNotExpression)) % 2 == 1;
+
+    /// <summary>
+    /// Every top-level type in the file carries `[GeneratedCode]`, itself or on each of its methods
+    /// and constructors, as the code a designer or a generator writes does when its file has
+    /// neither a generated name nor an `auto-generated` header. It is written by a tool, not by
+    /// the team the score is for.
+    /// </summary>
+    public static bool IsMarkedGenerated(string text)
+    {
+        if (!text.Contains("GeneratedCode", StringComparison.Ordinal)) return false;
+        var types = CSharpSyntaxTree.ParseText(text).GetRoot().DescendantNodes(node => node is not BaseTypeDeclarationSyntax)
+            .OfType<BaseTypeDeclarationSyntax>()
+            .ToList();
+        return types.Count > 0 && types.All(IsGenerated);
+    }
+
+    private static bool IsGenerated(BaseTypeDeclarationSyntax type)
+    {
+        if (HasGeneratedCode(type.AttributeLists)) return true;
+        var members = type.DescendantNodes().OfType<BaseMethodDeclarationSyntax>().ToList();
+        return members.Count > 0 && members.All(member => HasGeneratedCode(member.AttributeLists));
+    }
+
+    private static bool HasGeneratedCode(SyntaxList<AttributeListSyntax> lists) =>
+        lists.SelectMany(list => list.Attributes)
+            .Any(attribute => attribute.Name.ToString().Split('.', ':').Last() is "GeneratedCode" or "GeneratedCodeAttribute");
 
     /// <summary>A file's lines, not counting the empty one after a final newline.</summary>
     private static int LinesIn(string text)

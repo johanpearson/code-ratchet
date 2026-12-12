@@ -43,8 +43,8 @@ internal static class FileRules
     }
 
     private static Hit? LongFile(FileMetrics metrics) =>
-        metrics.Lines > Limits.FileLines
-            ? new(0.5 + 0.001 * (metrics.Lines - Limits.FileLines), $"{metrics.Lines} lines (limit {Limits.FileLines})")
+        metrics.CodeLines > Limits.FileLines
+            ? new(0.5 + 0.001 * (metrics.CodeLines - Limits.FileLines), $"{metrics.CodeLines} code lines (limit {Limits.FileLines})")
             : null;
 
     private static Hit? FunctionCount(FileMetrics metrics) =>
@@ -56,11 +56,11 @@ internal static class FileRules
     /// <summary>A large file with many functions, built around at least one hub function.</summary>
     private static Hit? HubFile(FileMetrics metrics) =>
         IsLargeWithManyFunctions(metrics) && metrics.Functions.Any(FunctionRules.IsHub)
-            ? new(1, $"hub file: {metrics.Lines} lines and {metrics.NamedFunctions} named functions around a hub function")
+            ? new(1, $"hub file: {metrics.CodeLines} code lines and {metrics.NamedFunctions} named functions around a hub function")
             : null;
 
     private static bool IsLargeWithManyFunctions(FileMetrics metrics) =>
-        metrics.Lines > Limits.FileLines && metrics.NamedFunctions > Limits.HubFileFunctions;
+        metrics.CodeLines > Limits.FileLines && metrics.NamedFunctions > Limits.HubFileFunctions;
 
     /// <summary>
     /// Across the file, not per function: one method taking two ids is normal; a class whose
