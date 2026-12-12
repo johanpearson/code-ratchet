@@ -11,10 +11,20 @@ public class DuplicatesTests
         int Total(int[] prices)
         {
             var sum = 0;
-            foreach (var price in prices) { if (price > 0) sum += price * 2; }
+            foreach (var price in prices)
+            {
+                if (price > 0) sum += price * 2;
+            }
             return sum;
         }
         """;
+
+    [Fact]
+    public void LeavesShortCopiedFunctionsOut()
+    {
+        const string handle = "int Handle(int[] prices)\n{\n    var sum = 0;\n    foreach (var price in prices) { if (price > 0) sum += price * 2; }\n    return sum;\n}";
+        Assert.Empty(DuplicatesIn($"{handle}\n{handle.Replace("Handle", "Other")}"));
+    }
 
     [Fact]
     public void FindsAFunctionCopiedWithOnlyNamesAndValuesChanged()
