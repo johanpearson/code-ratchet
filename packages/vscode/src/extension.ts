@@ -25,7 +25,11 @@ interface State {
 
 function settings(): RunnerSettings {
 	const config = vscode.workspace.getConfiguration("codeRatchet");
-	return { node: config.get("nodePath", "node"), cli: config.get("cliPath", "") };
+	return {
+		node: config.get("nodePath", "node"),
+		cli: config.get("cliPath", ""),
+		dotnet: config.get("dotnetPath", "dotnet"),
+	};
 }
 
 function cwdFor(document: vscode.TextDocument): string {

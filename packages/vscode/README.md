@@ -1,6 +1,6 @@
 # code-ratchet for VS Code
 
-Shows [code-ratchet](https://github.com/johanpearson/code-ratchet) findings in the editor while you work.
+Shows [code-ratchet](https://github.com/johanpearson/code-ratchet) findings in the editor while you work, for JavaScript, TypeScript and C#.
 
 ![VS Code with the code-ratchet extension: the Overview shows the codebase score, 9.72, in a red ring, 0.06 below main, with its trend and how the files score; the Files list shows a file that got worse; a function's nesting finding shows in a hover; and the status bar shows the codebase score and the file's score, 9.7, down from 10 on main](https://raw.githubusercontent.com/johanpearson/code-ratchet/main/docs/images/vscode.png)
 
@@ -14,7 +14,12 @@ Shows [code-ratchet](https://github.com/johanpearson/code-ratchet) findings in t
 
 ## Requirements
 
-The project must have `code-ratchet` installed (`npm install --save-dev code-ratchet`), and `node` must be on the PATH. The extension runs the project's own copy, so it scores with the same version and `code-ratchet.config.json` as CI.
+The project must have code-ratchet installed. The extension runs the project's own copy, so it scores with the same version and `code-ratchet.config.json` as CI.
+
+- **JavaScript and TypeScript**: the npm package (`npm install --save-dev code-ratchet`), with `node` on the PATH.
+- **C#**: the .NET tool in the repo's tool manifest (`dotnet tool install code-ratchet`), with `dotnet` on the PATH. The extension finds it through the nearest `.config/dotnet-tools.json`.
+
+A project with both uses the npm package for now.
 
 ## Install
 
@@ -26,4 +31,5 @@ Download `code-ratchet.vsix` from a [release](https://github.com/johanpearson/co
 |---|---|---|
 | `codeRatchet.runOnSave` | `true` | Score files when they are saved or change on disk |
 | `codeRatchet.nodePath` | `node` | The Node.js executable |
-| `codeRatchet.cliPath` | empty | Path to code-ratchet's `dist/cli.js`; empty uses the project's `node_modules/code-ratchet` |
+| `codeRatchet.cliPath` | empty | Path to code-ratchet's `dist/cli.js`; empty uses the project's `node_modules/code-ratchet`, or else the .NET tool in its tool manifest |
+| `codeRatchet.dotnetPath` | `dotnet` | The dotnet executable, for the .NET tool |

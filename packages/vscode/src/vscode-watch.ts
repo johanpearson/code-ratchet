@@ -1,4 +1,4 @@
-// Notices JavaScript and TypeScript files changing on disk, from any source: a save, a git
+// Notices JavaScript, TypeScript and C# files changing on disk, from any source: a save, a git
 // checkout, a formatter run in the terminal, or another tool. A burst of changes comes as one call.
 import * as vscode from "vscode";
 
@@ -9,8 +9,9 @@ export interface DiskChanges {
 	deleted: boolean;
 }
 
-const PATTERN = "**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}";
-const SKIPPED = /[\\/](node_modules|\.git)[\\/]/;
+const PATTERN = "**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,cs}";
+/** Dependencies and build output: node_modules, and .NET's bin and obj. */
+const SKIPPED = /[\\/](node_modules|\.git|bin|obj)[\\/]/;
 /** Long enough to gather a checkout's changes, short enough to feel immediate after a save. */
 const DELAY_MS = 300;
 

@@ -62,6 +62,7 @@ export const SCORED_LANGUAGES = new Set([
 	"typescriptreact",
 	"javascript",
 	"javascriptreact",
+	"csharp",
 ]);
 
 function setState(state: ViewState): void {
