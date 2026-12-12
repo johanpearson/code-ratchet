@@ -20,6 +20,8 @@ internal sealed record FunctionMetrics
     /// <summary>A member, local function or lambda assigned to a name; false for a callback.</summary>
     public bool Named { get; init; } = true;
     public Parameters Parameters { get; init; } = Parameters.None;
+    /// <summary>An instance constructor, which takes the dependencies its class is given.</summary>
+    public bool Constructor { get; init; }
     public int Cognitive { get; init; }
     public int Cyclomatic { get; init; } = 1;
     /// <summary>

@@ -59,6 +59,15 @@ public class ScoreTests
     }
 
     [Fact]
+    public void GivesConstructorsOneParameterMoreAndLeavesCallbacksOut()
+    {
+        Assert.Empty(FindingsFor(Fn() with { Constructor = true, Parameters = new(5, 5, 0, 0) }));
+        var finding = Assert.Single(FindingsFor(Fn() with { Constructor = true, Parameters = new(6, 6, 0, 0) }));
+        Assert.Equal(("too-many-parameters", 0.2), (finding.Rule, finding.Penalty));
+        Assert.Empty(FindingsFor(Fn() with { Named = false, Parameters = new(6, 0, 0, 0) }));
+    }
+
+    [Fact]
     public void LeavesLambdasInsideANamedFunctionToItsCyclomaticComplexity()
     {
         Assert.Empty(FindingsFor(Fn() with { Cyclomatic = 12, CyclomaticTotal = 12, InsideNamed = true, Named = false }));

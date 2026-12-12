@@ -143,6 +143,7 @@ internal static class CSharpAnalyzer
             Span = code.Count,
             Named = ownName is not null,
             Parameters = ParameterTypes.Of(function),
+            Constructor = function is ConstructorDeclarationSyntax,
             Cognitive = Cognitive.Of(body),
             Cyclomatic = paths.Cyclomatic,
             InsideNamed = at.Root is not null,

@@ -19,6 +19,11 @@ internal static class Limits
     public const int FunctionSpan = 69;
     public const int Nesting = 3;
     public const int Parameters = 4;
+    /// <summary>
+    /// A constructor's parameters. Dependency injection hands a class its services through its
+    /// constructor, so five of them is ordinary in C#; from six, the class does too much.
+    /// </summary>
+    public const int ConstructorParameters = 5;
     public const int NestedBlocks = 1;
     public const int ConditionOperators = 2;
     public const int StringParametersMin = 6;
