@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.5.0](https://github.com/johanpearson/code-ratchet/compare/v0.4.0...v0.5.0) (2026-12-12)
+
+
+### Features
+
+* a .NET CLI that scores C#, with the nesting rule ([#28](https://github.com/johanpearson/code-ratchet/issues/28)) ([0b1d43d](https://github.com/johanpearson/code-ratchet/commit/0b1d43d66b32b6d7c1a61659c5974e684ab96dde))
+* duplication, cohesion and assertion rules for C# ([#31](https://github.com/johanpearson/code-ratchet/issues/31)) ([4b4d04f](https://github.com/johanpearson/code-ratchet/commit/4b4d04f546e4ec18cff94d7b3998230e577b464f))
+* **extension:** score C# with the code-ratchet .NET tool ([#34](https://github.com/johanpearson/code-ratchet/issues/34)) ([364f3f2](https://github.com/johanpearson/code-ratchet/commit/364f3f29514a1ec660c4527fbddde0fccd2b5c50))
+* the npm CLI's function and file rules for C# ([#30](https://github.com/johanpearson/code-ratchet/issues/30)) ([70c8958](https://github.com/johanpearson/code-ratchet/commit/70c8958efb94b5877e9571bc7e9de572d9f9bda9))
+
+
+### Bug Fixes
+
+* count UnitTests/, IntegrationTests/ and *.Specs/ folders as tests in C# ([#32](https://github.com/johanpearson/code-ratchet/issues/32)) ([a144f0b](https://github.com/johanpearson/code-ratchet/commit/a144f0b0532e6d65cd9ea0970a7bf04644e218bb))
+
 ## [0.4.0](https://github.com/johanpearson/code-ratchet/compare/v0.3.0...v0.4.0) (2026-12-12)
 
 
