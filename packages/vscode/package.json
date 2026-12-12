@@ -2,7 +2,7 @@
 	"name": "code-ratchet-vscode",
 	"displayName": "code-ratchet",
 	"description": "Shows code-ratchet findings and the file's score as you work, for JavaScript, TypeScript and C#",
-	"version": "0.4.0",
+	"version": "0.5.0",
 	"publisher": "johanpearson",
 	"license": "MIT",
 	"private": true,
