@@ -1,6 +1,6 @@
 {
 	"name": "code-ratchet-repo",
-	"version": "0.5.0",
+	"version": "0.6.0",
 	"private": true,
 	"description": "The code-ratchet workspace: the npm CLI in packages/cli-js and the VS Code extension in packages/vscode",
 	"license": "MIT",
