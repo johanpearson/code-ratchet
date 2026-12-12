@@ -39,6 +39,13 @@ public class FileRulesTests
     }
 
     [Fact]
+    public void LeavesBranchesInOneOrTwoFunctionsToTheFunctionRules()
+    {
+        var metrics = new FileMetrics { Lines = 100, Functions = [Fn(cyclomatic: 20), Fn(cyclomatic: 20)] };
+        Assert.DoesNotContain(Score.Of(metrics, test: false).Findings, f => f.Rule == "file-complexity");
+    }
+
+    [Fact]
     public void FindsAnInterfaceOfMostlyStringsOrBuiltInTypes()
     {
         var metrics = new FileMetrics { Lines = 20, Functions = [Fn(parameters: new(4, 4, 4, 4)), Fn(parameters: new(3, 3, 2, 2))] };

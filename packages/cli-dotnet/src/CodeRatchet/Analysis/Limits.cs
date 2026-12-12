@@ -50,6 +50,7 @@ internal static class Limits
     /// <summary>A file's branches across all its functions, and the mean cyclomatic complexity per function.</summary>
     public const int OverallPaths = 25;
     public const int OverallMean = 4;
+    public const int OverallFunctions = 3;
     public const int CohesionGroups = 1;
     /// <summary>
     /// Cohesion is judged from this many named functions in the file. The npm CLI judges every

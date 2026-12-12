@@ -30,13 +30,16 @@ internal static class FileRules
     /// Many moderately complex functions add up to a file that is hard to change, though no single
     /// function trips cognitive-complexity. Both limits must be passed, so a long file of simple
     /// functions and a short one with a single branchy function are left to the other rules.
+    /// Unlike the npm CLI, the branches must also be spread over a few functions: a C# file of one
+    /// method with a large `switch`, such as a lookup table, passes both limits on its own, and
+    /// cyclomatic-complexity already scores that method.
     /// </summary>
     private static Hit? FileComplexity(FileMetrics metrics)
     {
         var outer = metrics.Functions.Where(fn => !fn.InsideNamed).ToList();
         var paths = outer.Sum(fn => fn.CyclomaticTotal - 1);
         var mean = outer.Count == 0 ? 0 : (double)paths / outer.Count + 1;
-        return paths > Limits.OverallPaths && mean >= Limits.OverallMean
+        return paths > Limits.OverallPaths && mean >= Limits.OverallMean && outer.Count >= Limits.OverallFunctions
             ? new(0.5 + 0.02 * (paths - Limits.OverallPaths),
                 $"{paths} branches across the file's functions, mean cyclomatic complexity {mean.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)} (limits {Limits.OverallPaths} and {Limits.OverallMean})")
             : null;
