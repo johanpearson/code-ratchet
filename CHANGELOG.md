@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.6.0](https://github.com/johanpearson/code-ratchet/compare/v0.5.0...v0.6.0) (2026-12-12)
+
+
+### ⚠ BREAKING CHANGES
+
+* tune the C# rules on open-source C# code ([#35](https://github.com/johanpearson/code-ratchet/issues/35))
+
+### Features
+
+* tune the C# rules on open-source C# code ([#35](https://github.com/johanpearson/code-ratchet/issues/35)) ([4350c9a](https://github.com/johanpearson/code-ratchet/commit/4350c9a36bb00f43df4f7ff179c3dbabc40c80d7))
+
 ## [0.5.0](https://github.com/johanpearson/code-ratchet/compare/v0.4.0...v0.5.0) (2026-12-12)
 
 
