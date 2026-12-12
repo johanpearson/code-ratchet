@@ -14,6 +14,10 @@ internal static class Nesting
         return body is null || Functions.IsFunction(body) ? 0 : Deepest(body, 0);
     }
 
+    /// <summary>Top-level statements of a block body that nest control structures two or more deep.</summary>
+    public static int NestedBlocks(SyntaxNode function) =>
+        Functions.BodyOf(function) is BlockSyntax block ? block.Statements.Count(s => Deepest(s, 0) >= 2) : 0;
+
     private static int Deepest(SyntaxNode node, int depth)
     {
         var inside = Opens(node) ? depth + 1 : depth;

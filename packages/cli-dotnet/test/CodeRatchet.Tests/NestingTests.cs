@@ -1,11 +1,9 @@
-using CodeRatchet.Analysis;
-
 namespace CodeRatchet.Tests;
 
 public class NestingTests
 {
     private static Dictionary<string, int> DepthsIn(string members) =>
-        CSharpAnalyzer.Analyse($"class C\n{{\n{members}\n}}\n").Functions.ToDictionary(f => f.Name, f => f.MaxNesting);
+        Measure.Functions(members).ToDictionary(pair => pair.Key, pair => pair.Value.MaxNesting);
 
     [Fact]
     public void CountsIfSwitchCatchAndEveryLoop()
@@ -35,7 +33,7 @@ public class NestingTests
             static void Run(Action action) => action();
             """);
         Assert.Equal(1, depths["Outer"]);
-        Assert.Equal(1, depths["Run callback"]);
+        Assert.Equal(1, depths["Outer › Run callback"]);
         Assert.Equal(1, depths["Local"]);
     }
 
@@ -44,5 +42,19 @@ public class NestingTests
     {
         var depths = DepthsIn("void Plain(object o) { try { using (null as IDisposable) { lock (o) { } } } finally { } }");
         Assert.Equal(0, depths["Plain"]);
+    }
+
+    [Fact]
+    public void CountsTopLevelStatementsThatNestTwoDeep()
+    {
+        var fn = Measure.Function("""
+            void Blocks(int a)
+            {
+                if (a > 0) { if (a > 1) { } }
+                if (a < 0) { }
+                while (a > 2) { if (a > 3) { } }
+            }
+            """);
+        Assert.Equal(2, fn.NestedBlocks);
     }
 }

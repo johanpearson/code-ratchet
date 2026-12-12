@@ -32,7 +32,7 @@ They test behaviour that every implementation shares, not scores: a file with a 
 
 It needs the .NET 10 SDK. `pnpm check` leaves it out, so you can work on the rest without .NET; CI checks it in its own job. In `packages/cli-dotnet`, run `dotnet format --verify-no-changes` and `dotnet test` before you open a pull request.
 
-It parses C# with Roslyn's syntax tree only, without compiling, so a file is scored on its own. So far it has the nesting rule, with the npm CLI's limit; the other rules are to be ported and tuned for C#.
+It parses C# with Roslyn's syntax tree only, without compiling, so a file is scored on its own. Its rules, limits and penalties are the npm CLI's, measured on C#'s constructs, and are to be tuned for C#. Where the two differ, the code says why: for instance, only `&&` and `||` count towards cognitive complexity, as in Sonar's C# rules, and test files are left out of the parameter-type rules, since an xUnit theory takes strings and numbers by design. Duplication, cohesion and test-assertion rules are still to be ported.
 
 ## Changing a rule
 

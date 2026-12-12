@@ -30,6 +30,23 @@ public class FunctionsTests
     }
 
     [Fact]
+    public void NamesCallbacksAfterTheCallAndTheFunctionTheyAreIn()
+    {
+        var functions = FunctionsIn("class C { int[] Evens(int[] xs) => xs.Where(x => x % 2 == 0).ToArray(); Action a = () => { }; }");
+        Assert.Equal(["Evens", "Evens › Where callback", "a"], functions.Select(f => f.Name));
+        Assert.Equal([true, false, true], functions.Select(f => f.Named));
+    }
+
+    [Fact]
+    public void CountsOtherFunctionsThatUseOneByName()
+    {
+        var functions = Measure.Functions("int Shared() => 1;  int A() => Shared();  int B() => Shared() + A();  int C() { return Lambda(); int Lambda() => Shared(); }");
+        Assert.Equal(3, functions["Shared"].Callers);
+        Assert.Equal(1, functions["A"].Callers);
+        Assert.Equal(1, functions["Lambda"].Callers);
+    }
+
+    [Fact]
     public void ReportsAMemberAtItsNameAfterItsAttributes()
     {
         var method = Assert.Single(FunctionsIn("class C\n{\n    [Obsolete]\n    [Pure]\n    void Method() { }\n}\n"));
