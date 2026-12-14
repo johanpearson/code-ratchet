@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.6.0](https://github.com/johanpearson/code-ratchet/compare/v0.5.0...v0.6.0) (2026-12-14)
+
+
+### ⚠ BREAKING CHANGES
+
+* remove the badge format ([#52](https://github.com/johanpearson/code-ratchet/issues/52))
+* report C# test functions that repeat another with small changes ([#48](https://github.com/johanpearson/code-ratchet/issues/48))
+* report C# copied blocks only across functions and from 5 lines ([#46](https://github.com/johanpearson/code-ratchet/issues/46))
+* flat C# penalties for long files, function counts, parameters and cohesion ([#44](https://github.com/johanpearson/code-ratchet/issues/44))
+* tune the C# penalties on open-source C# code ([#43](https://github.com/johanpearson/code-ratchet/issues/43))
+* tune the C# rules on open-source C# code ([#35](https://github.com/johanpearson/code-ratchet/issues/35))
+
+### Features
+
+* exclude files and accept findings with code-ratchet-ignore ([#42](https://github.com/johanpearson/code-ratchet/issues/42)) ([#49](https://github.com/johanpearson/code-ratchet/issues/49)) ([d2eaa67](https://github.com/johanpearson/code-ratchet/commit/d2eaa6740316b270c95c04006eca3f291002aa35))
+* flat C# penalties for long files, function counts, parameters and cohesion ([#44](https://github.com/johanpearson/code-ratchet/issues/44)) ([4efa896](https://github.com/johanpearson/code-ratchet/commit/4efa896e90f2ced5e938076b40f30b97696679fc))
+* remove the badge format ([#52](https://github.com/johanpearson/code-ratchet/issues/52)) ([6966129](https://github.com/johanpearson/code-ratchet/commit/696612960dc9d8d0c24389c18e3a121105dce857))
+* report C# copied blocks only across functions and from 5 lines ([#46](https://github.com/johanpearson/code-ratchet/issues/46)) ([b4973c0](https://github.com/johanpearson/code-ratchet/commit/b4973c091471bb323c7559d5f862834d0234548f))
+* report C# test functions that repeat another with small changes ([#48](https://github.com/johanpearson/code-ratchet/issues/48)) ([93d26b6](https://github.com/johanpearson/code-ratchet/commit/93d26b6b54b2fec071c3084b6916e1007a33d93d))
+* tune the C# penalties on open-source C# code ([#43](https://github.com/johanpearson/code-ratchet/issues/43)) ([a78d922](https://github.com/johanpearson/code-ratchet/commit/a78d9228f8ae36a4a6b948c16b4133bde792fb60))
+* tune the C# rules on open-source C# code ([#35](https://github.com/johanpearson/code-ratchet/issues/35)) ([4350c9a](https://github.com/johanpearson/code-ratchet/commit/4350c9a36bb00f43df4f7ff179c3dbabc40c80d7))
+* turn rules off per project with the rules setting ([#42](https://github.com/johanpearson/code-ratchet/issues/42)) ([#50](https://github.com/johanpearson/code-ratchet/issues/50)) ([3c6794a](https://github.com/johanpearson/code-ratchet/commit/3c6794a2b5f57d924b0c4a95ebe26de06b9f4744))
+
+
+### Bug Fixes
+
+* never score installed packages or files that git ignores ([#41](https://github.com/johanpearson/code-ratchet/issues/41)) ([d6f4f54](https://github.com/johanpearson/code-ratchet/commit/d6f4f54d09e64304fc2bd0fa667381d56b76b2c9))
+* score C# and TypeScript in one repo with both CLIs in the extension ([#51](https://github.com/johanpearson/code-ratchet/issues/51)) ([f935f9f](https://github.com/johanpearson/code-ratchet/commit/f935f9f598f829fe2b6b1327e2b15990f9d4acb2))
+
 ## [0.5.0](https://github.com/johanpearson/code-ratchet/compare/v0.4.0...v0.5.0) (2026-12-12)
 
 
