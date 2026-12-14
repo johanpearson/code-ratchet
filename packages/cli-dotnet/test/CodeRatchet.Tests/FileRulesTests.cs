@@ -14,12 +14,15 @@ public class FileRulesTests
         return finding;
     }
 
-    [Fact]
-    public void FindsALongFileAndTooManyNamedFunctions()
+    /// <summary>The same penalty however far past the limits, so a long file that grows scores the same.</summary>
+    [Theory]
+    [InlineData(1100, 80)]
+    [InlineData(8000, 300)]
+    public void FindsALongFileAndTooManyNamedFunctions(int codeLines, int namedFunctions)
     {
-        var metrics = new FileMetrics { Lines = 1500, CodeLines = 1100, NamedFunctions = 80, Functions = [Fn()] };
-        Assert.Equal(0.6, Only(metrics, "long-file").Penalty, 6);
-        Assert.Equal(0.45, Only(metrics, "function-count").Penalty, 6);
+        var metrics = new FileMetrics { Lines = codeLines + 400, CodeLines = codeLines, NamedFunctions = namedFunctions, Functions = [Fn()] };
+        Assert.Equal(0.5, Only(metrics, "long-file").Penalty, 6);
+        Assert.Equal(0.4, Only(metrics, "function-count").Penalty, 6);
     }
 
     [Fact]

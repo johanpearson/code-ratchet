@@ -7,12 +7,16 @@ internal static class CopyRules
     public static IEnumerable<Finding> FindingsFor(FileMetrics metrics, bool test) =>
         [.. UnrelatedGroups(metrics), .. DuplicateCode(metrics), .. (test ? AssertionFindings(metrics) : [])];
 
-    /// <summary>0.1 a group over the limit, where the npm CLI has 0.2.</summary>
+    /// <summary>
+    /// 0.3 however many groups, where the npm CLI has 0.2 a group over the limit. Cohesion is only
+    /// judged in files with enough functions, and a penalty that grew with the groups made a small
+    /// edit that crossed that limit swing the score by a point or more.
+    /// </summary>
     private static IEnumerable<Finding> UnrelatedGroups(FileMetrics metrics) =>
         metrics.Cohesion > Limits.CohesionGroups && metrics.NamedFunctions >= Limits.CohesionMinFunctions
             ? [new Finding("unrelated-groups", 1,
                 $"{metrics.Cohesion} unrelated groups of functions (LCOM4; limit {Limits.CohesionGroups})",
-                0.1 * (metrics.Cohesion - Limits.CohesionGroups))]
+                0.3)]
             : [];
 
     /// <summary>

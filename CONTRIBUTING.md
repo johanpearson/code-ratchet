@@ -44,7 +44,8 @@ It parses C# with Roslyn's syntax tree only, without compiling, so a file is sco
 - File complexity needs its branches spread over three functions or more.
 - Duplication sizes are counted in syntax-tree nodes with wrapper nodes such as argument lists seen through, so a limit means about as much code as in the npm CLI; a copied function is reported from 8 code lines.
 - A file whose types are all marked `[GeneratedCode]` is not scored, as with generated names and `auto-generated` headers.
-- Penalties are lower for the rules that fire together on one complex method (cognitive complexity, nesting depth, nested blocks, a long function's heavier band and hub functions), so it is not charged in full once for each. Cyclomatic complexity keeps the npm CLI's penalty. Copies, too many parameters, primitive parameters, cohesion, file complexity, function count and repeated assertions also cost less. No penalty is higher than the npm CLI's.
+- Penalties are lower for the rules that fire together on one complex method (cognitive complexity, nesting depth, nested blocks, a long function's heavier band and hub functions), so it is not charged in full once for each. Cyclomatic complexity keeps the npm CLI's penalty. Copies, primitive parameters, file complexity and repeated assertions also cost less.
+- A long file, too many functions, a function with too many parameters and low cohesion cost the same however far past the limit, so growing a file or function that is already flagged does not fail the ratchet.
 
 ## Changing a rule
 

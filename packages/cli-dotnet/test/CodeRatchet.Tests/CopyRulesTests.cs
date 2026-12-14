@@ -22,11 +22,19 @@ public class CopyRulesTests
         };
         Assert.Equal(
             [
-                ("unrelated-groups", 1, "3 unrelated groups of functions (LCOM4; limit 1)", 0.2),
+                ("unrelated-groups", 1, "3 unrelated groups of functions (LCOM4; limit 1)", 0.3),
                 ("duplicate-code", 9, "B repeats A (line 3) with only names or values changed", 0.15),
                 ("duplicate-code", 30, "F has the same outline and size as E (line 15)", 0.15),
             ],
             FindingsFor(metrics, test: false).Select(f => (f.Rule, f.Line, f.Message, f.Penalty)));
+    }
+
+    [Fact]
+    public void CostsTheSameForAnyNumberOfUnrelatedGroups()
+    {
+        var two = FindingsFor(new FileMetrics { Cohesion = 2, NamedFunctions = Limits.CohesionMinFunctions }, test: false);
+        var many = FindingsFor(new FileMetrics { Cohesion = 14, NamedFunctions = Limits.CohesionMinFunctions }, test: false);
+        Assert.Equal(Assert.Single(two).Penalty, Assert.Single(many).Penalty);
     }
 
     [Fact]
