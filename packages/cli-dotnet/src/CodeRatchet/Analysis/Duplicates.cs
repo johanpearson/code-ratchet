@@ -29,7 +29,8 @@ internal static class Duplicates
 
     public static List<Duplicate> Find(SyntaxNode root, IReadOnlyList<FoundFunction> found, bool close)
     {
-        var blocks = CopiedBlocks.Find(root, close).Select(block => Block(root, block, found));
+        var blocks = CopiedBlocks.Find(root, close).Select(block => Block(root, block, found))
+            .Where(block => block.Duplicate.Lines >= Limits.DuplicateBlockLines);
         var similar = close ? SimilarFunctions(found) : [];
         var copies = CopiedFunctions(found).Concat(similar).Concat(blocks)
             .OrderBy(c => c.Start).ThenByDescending(c => c.End);
