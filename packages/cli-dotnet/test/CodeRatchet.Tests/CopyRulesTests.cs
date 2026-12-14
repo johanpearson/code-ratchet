@@ -22,9 +22,9 @@ public class CopyRulesTests
         };
         Assert.Equal(
             [
-                ("unrelated-groups", 1, "3 unrelated groups of functions (LCOM4; limit 1)", 0.4),
-                ("duplicate-code", 9, "B repeats A (line 3) with only names or values changed", 0.4),
-                ("duplicate-code", 30, "F has the same outline and size as E (line 15)", 0.4),
+                ("unrelated-groups", 1, "3 unrelated groups of functions (LCOM4; limit 1)", 0.2),
+                ("duplicate-code", 9, "B repeats A (line 3) with only names or values changed", 0.15),
+                ("duplicate-code", 30, "F has the same outline and size as E (line 15)", 0.15),
             ],
             FindingsFor(metrics, test: false).Select(f => (f.Rule, f.Line, f.Message, f.Penalty)));
     }
@@ -40,7 +40,7 @@ public class CopyRulesTests
     public void ScoresLongAndRepeatedAssertionRunsInTestsOnly()
     {
         var metrics = new FileMetrics { AssertionBlocks = [new(5, 7), new(20, 3, CopyOf: 10), new(30, 2, CopyOf: 10)] };
-        Assert.Equal(["long-assertion-run", "repeated-assertions"], FindingsFor(metrics, test: true).Select(f => f.Rule));
+        Assert.Equal([("long-assertion-run", 0.2), ("repeated-assertions", 0.1)], FindingsFor(metrics, test: true).Select(f => (f.Rule, f.Penalty)));
         Assert.Empty(FindingsFor(metrics, test: false));
     }
 }

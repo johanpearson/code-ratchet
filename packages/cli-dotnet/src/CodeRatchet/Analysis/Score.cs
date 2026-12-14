@@ -1,5 +1,6 @@
 // Scores a file's metrics from 10 down to 1, with the npm CLI's formula: each rule that fires adds
-// a penalty, and the score is 1 + 9·e^(−total/12), so only a file with no findings scores 10.
+// a penalty, and the score is 1 + 9·e^(−total/12), so only a file with no findings scores 10. The
+// penalties are tuned for C# in the rules; the curve is the npm CLI's.
 namespace CodeRatchet.Analysis;
 
 internal static class Score

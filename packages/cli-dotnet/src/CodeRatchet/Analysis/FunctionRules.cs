@@ -1,5 +1,12 @@
-// The rules scored on each function, as the npm CLI scores them. Each returns a hit or null; the
-// caller adds the rule's name, the function's line and its name.
+// The rules scored on each function, as the npm CLI scores them, with penalties tuned for C#
+// where a comment says so. Each returns a hit or null; the caller adds the rule's name, the
+// function's line and its name.
+//
+// One complex C# method trips several of these rules at once: cyclomatic and cognitive
+// complexity, nesting depth, nested blocks and length all measure its branching. Their penalties
+// are lower than the npm CLI's, fitted on open-source C# libraries and their tests, so a complex
+// method is not charged in full once for each rule that notices it. Cyclomatic complexity keeps
+// the npm CLI's penalty and carries most of the cost.
 namespace CodeRatchet.Analysis;
 
 /// <summary>What a rule reports.</summary>
@@ -18,9 +25,13 @@ internal static class FunctionRules
         ("nested-blocks", NestedBlocks),
     ];
 
+    /// <summary>
+    /// 0.1 plus 0.01 a point, where the npm CLI has 0.5 plus 0.05: in C# it fires on the methods
+    /// cyclomatic-complexity already scores.
+    /// </summary>
     private static Hit? CognitiveComplexity(FunctionMetrics fn) =>
         fn.Cognitive > Limits.Cognitive
-            ? new(0.5 + 0.05 * (fn.Cognitive - Limits.Cognitive), $"cognitive complexity {fn.Cognitive} (limit {Limits.Cognitive})")
+            ? new(0.1 + 0.01 * (fn.Cognitive - Limits.Cognitive), $"cognitive complexity {fn.Cognitive} (limit {Limits.Cognitive})")
             : null;
 
     /// <summary>
@@ -39,8 +50,10 @@ internal static class FunctionRules
     {
         if (fn.Lines > Limits.FunctionLines)
         {
+            // The heavier band starts at 0.6, where the npm CLI has 0.8: a long C# method is
+            // usually also a complex one, which the complexity rules score.
             var heavy = fn.Lines > Limits.FunctionLinesHeavy;
-            return new(heavy ? 0.8 + 0.01 * (fn.Lines - Limits.FunctionLinesHeavy) : 0.3,
+            return new(heavy ? 0.6 + 0.01 * (fn.Lines - Limits.FunctionLinesHeavy) : 0.3,
                 $"{fn.Lines} lines (limit {Limits.FunctionLines}, heavier over {Limits.FunctionLinesHeavy})");
         }
         // A method made of small lambdas is still one long method to read.
@@ -52,33 +65,42 @@ internal static class FunctionRules
     /// <summary>A named function that no named function encloses, the unit complexity is measured on.</summary>
     private static bool IsOutermostNamed(FunctionMetrics fn) => fn.Named && !fn.InsideNamed;
 
+    /// <summary>0.25 a level, where the npm CLI has 0.4.</summary>
     private static Hit? NestingDepth(FunctionMetrics fn) =>
         fn.MaxNesting > Limits.Nesting
-            ? new(0.4 * (fn.MaxNesting - Limits.Nesting), $"nested {fn.MaxNesting} deep (limit {Limits.Nesting})")
+            ? new(0.25 * (fn.MaxNesting - Limits.Nesting), $"nested {fn.MaxNesting} deep (limit {Limits.Nesting})")
             : null;
 
     /// <summary>
     /// Unlike the npm CLI, a callback is left out: a C# lambda takes the parameters its delegate
     /// type gives it, which its author does not choose. A constructor has a limit of its own, since
-    /// it takes the services its class depends on.
+    /// it takes the services its class depends on. 0.1 a parameter, where the npm CLI has 0.2.
     /// </summary>
     private static Hit? TooManyParameters(FunctionMetrics fn)
     {
         if (!fn.Named) return null;
         var limit = fn.Constructor ? Limits.ConstructorParameters : Limits.Parameters;
         return fn.Parameters.Count > limit
-            ? new(0.2 * (fn.Parameters.Count - limit), $"{fn.Parameters.Count} parameters (limit {limit})")
+            ? new(0.1 * (fn.Parameters.Count - limit), $"{fn.Parameters.Count} parameters (limit {limit})")
             : null;
     }
 
+    /// <summary>
+    /// 0.1, where the npm CLI has 1: a hub function is long, complex and nested, and those rules
+    /// have scored it already.
+    /// </summary>
     private static Hit? HubFunction(FunctionMetrics fn) =>
         IsHub(fn)
-            ? new(1, $"hub function: {fn.Lines} lines, cognitive complexity {fn.Cognitive}, nested {fn.MaxNesting} deep, used by {fn.Callers} other functions")
+            ? new(0.1, $"hub function: {fn.Lines} lines, cognitive complexity {fn.Cognitive}, nested {fn.MaxNesting} deep, used by {fn.Callers} other functions")
             : null;
 
+    /// <summary>
+    /// 0.1 a block, where the npm CLI has 0.3: C# counts every block that nests another control
+    /// structure, so a complex method has many.
+    /// </summary>
     private static Hit? NestedBlocks(FunctionMetrics fn) =>
         fn.NestedBlocks > Limits.NestedBlocks
-            ? new(0.3 * (fn.NestedBlocks - Limits.NestedBlocks), $"{fn.NestedBlocks} blocks that nest another control structure")
+            ? new(0.1 * (fn.NestedBlocks - Limits.NestedBlocks), $"{fn.NestedBlocks} blocks that nest another control structure")
             : null;
 
     /// <summary>
