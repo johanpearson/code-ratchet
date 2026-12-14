@@ -116,6 +116,11 @@
 			"required": ["files", "weighted", "mean", "atTen"],
 			"properties": {
 				"files": { "type": "integer", "minimum": 0 },
+				"lines": {
+					"type": "integer",
+					"minimum": 0,
+					"description": "The files' lines, which weigh the scores in weighted: so a reader can combine the figures of two codebases, such as one per language."
+				},
 				"weighted": { "$ref": "#/$defs/score", "description": "The mean score weighted by lines." },
 				"mean": { "$ref": "#/$defs/score" },
 				"atTen": { "type": "integer", "minimum": 0, "description": "How many files score 10." },

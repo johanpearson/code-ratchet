@@ -5,8 +5,9 @@ namespace CodeRatchet;
 /// <summary>
 /// Weighted is the mean of file scores weighted by lines, so a large bad file counts for more.
 /// Suppressed counts the findings accepted with a `code-ratchet-ignore` comment, which cost nothing.
+/// Lines is the files' lines, which weigh their scores, so a tool can combine two codebases.
 /// </summary>
-internal sealed record CodebaseScore(int Files, double Weighted, double Mean, int AtTen, int Suppressed = 0);
+internal sealed record CodebaseScore(int Files, double Weighted, double Mean, int AtTen, int Suppressed = 0, int Lines = 0);
 
 internal sealed record CodebaseScores(CodebaseScore Source, CodebaseScore Tests);
 
@@ -25,7 +26,8 @@ internal static class Codebase
             Weighted: lines == 0 ? 10 : files.Sum(f => f.Score * f.Lines) / lines,
             Mean: files.Count == 0 ? 10 : files.Sum(f => f.Score) / files.Count,
             AtTen: files.Count(f => f.Score >= 10),
-            Suppressed: files.Sum(f => f.Suppressed));
+            Suppressed: files.Sum(f => f.Suppressed),
+            Lines: lines);
     }
 
     /// <summary>Sums up files already scored: source and tests separately.</summary>

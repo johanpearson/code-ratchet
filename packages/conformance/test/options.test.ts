@@ -81,6 +81,9 @@ describe("--list and the codebase figures", () => {
 			tests: { files: 1 },
 		});
 		expect(report.codebaseAtBase).toMatchObject({ source: { files: 1 }, tests: { files: 0 } });
+		// Lines weigh the scores, so a reader can combine two CLIs' figures.
+		expect(report.codebase?.source.lines).toBeGreaterThan(report.codebaseAtBase?.source.lines ?? 0);
+		expect(report.codebaseAtBase?.tests.lines).toBe(0);
 	});
 });
 

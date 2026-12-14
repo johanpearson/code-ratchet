@@ -3,6 +3,7 @@ import { badgeFor } from "../src/badge.ts";
 
 const source = (weighted: number) => ({
 	files: 3,
+	lines: 100,
 	weighted,
 	mean: weighted,
 	atTen: 1,

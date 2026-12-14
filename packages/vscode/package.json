@@ -98,7 +98,7 @@
 			},
 			{
 				"view": "codeRatchet.files",
-				"contents": "code-ratchet is not installed in this project.\n[Install instructions](https://github.com/johanpearson/code-ratchet#install)\nFor C#, install the .NET tool: dotnet tool install code-ratchet\nOr set codeRatchet.cliPath to its dist/cli.js.",
+				"contents": "code-ratchet is not installed in this project.\n[Install instructions](https://github.com/johanpearson/code-ratchet#get-it)\nFor C#, install the .NET tool: dotnet tool install code-ratchet\nOr set codeRatchet.cliPath to its dist/cli.js.",
 				"when": "codeRatchet.view == notInstalled"
 			},
 			{
@@ -140,7 +140,7 @@
 				"codeRatchet.cliPath": {
 					"type": "string",
 					"default": "",
-					"description": "Path to code-ratchet's dist/cli.js. Empty: the project's node_modules/code-ratchet, or else the .NET tool in its tool manifest."
+					"description": "Path to code-ratchet's dist/cli.js, for JavaScript and TypeScript. Empty: the project's node_modules/code-ratchet. C# files use the .NET tool in the project's tool manifest, when there is one."
 				},
 				"codeRatchet.dotnetPath": {
 					"type": "string",

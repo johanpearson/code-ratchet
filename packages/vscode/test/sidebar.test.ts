@@ -22,6 +22,7 @@ const result = (overrides: Partial<CheckResult>): CheckResult => ({
 	below: [],
 	codebase: null,
 	codebaseOnBase: null,
+	lines: { now: null, base: null },
 	counts: null,
 	...overrides,
 });

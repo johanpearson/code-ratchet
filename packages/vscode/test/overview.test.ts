@@ -12,6 +12,7 @@ const listed = (overrides: Partial<CheckResult>): CheckResult => ({
 	below: [],
 	codebase: 9.3,
 	codebaseOnBase: 9.6,
+	lines: { now: null, base: null },
 	counts: { files: 10, atTen: 6 },
 	...overrides,
 });

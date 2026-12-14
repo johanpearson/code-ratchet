@@ -10,8 +10,8 @@ const finding = {
 	penalty: 0.4,
 };
 const codebase = {
-	source: { files: 2, weighted: 9.5, mean: 9.6, atTen: 1, suppressed: 0 },
-	tests: { files: 1, weighted: 10, mean: 10, atTen: 1, suppressed: 0 },
+	source: { files: 2, lines: 100, weighted: 9.5, mean: 9.6, atTen: 1, suppressed: 0 },
+	tests: { files: 1, lines: 100, weighted: 10, mean: 10, atTen: 1, suppressed: 0 },
 };
 const path = (value: string) => value as RepoPath;
 
