@@ -29,6 +29,7 @@ describe("parseOutput", () => {
 			below: [],
 			codebase: null,
 			codebaseOnBase: null,
+			lines: { now: null, base: null },
 			counts: null,
 		});
 	});
@@ -36,10 +37,11 @@ describe("parseOutput", () => {
 	it("reads the list and the codebase score from --list", () => {
 		const json = JSON.parse(output([]));
 		const below = [{ path: "src/b.ts", score: 8.5 }];
-		const codebase = { source: { files: 2, weighted: 9.25, mean: 9.25, atTen: 1 } };
+		const codebase = { source: { files: 2, lines: 120, weighted: 9.25, mean: 9.25, atTen: 1 } };
 		const codebaseAtBase = { source: { files: 2, weighted: 9.5, mean: 9.5, atTen: 1 } };
 		const result = parseOutput(JSON.stringify({ ...json, below, codebase, codebaseAtBase }));
 		expect(result).toMatchObject({ below, codebase: 9.25, codebaseOnBase: 9.5 });
+		expect(result.lines).toEqual({ now: 120, base: null });
 		expect(result.counts).toEqual({ files: 2, atTen: 1 });
 	});
 

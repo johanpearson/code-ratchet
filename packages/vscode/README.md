@@ -19,7 +19,7 @@ The project must have code-ratchet installed. The extension runs the project's o
 - **JavaScript and TypeScript**: the npm package (`npm install --save-dev code-ratchet`), with `node` on the PATH.
 - **C#**: the .NET tool in the repo's tool manifest (`dotnet tool install code-ratchet`), with `dotnet` on the PATH. The extension finds it through the nearest manifest, `dotnet-tools.json` or `.config/dotnet-tools.json`, as `dotnet` does.
 
-A project with both uses the npm package for now.
+A project with both gets both: each file is scored by its language's CLI, and the Overview and Files views show the whole repo, with one codebase score weighted by lines across both.
 
 ## Install
 
@@ -31,5 +31,5 @@ Download `code-ratchet.vsix` from a [release](https://github.com/johanpearson/co
 |---|---|---|
 | `codeRatchet.runOnSave` | `true` | Score files when they are saved or change on disk |
 | `codeRatchet.nodePath` | `node` | The Node.js executable |
-| `codeRatchet.cliPath` | empty | Path to code-ratchet's `dist/cli.js`; empty uses the project's `node_modules/code-ratchet`, or else the .NET tool in its tool manifest |
+| `codeRatchet.cliPath` | empty | Path to code-ratchet's `dist/cli.js`, for JavaScript and TypeScript; empty uses the project's `node_modules/code-ratchet`. C# files always use the .NET tool in the tool manifest, when there is one |
 | `codeRatchet.dotnetPath` | `dotnet` | The dotnet executable, for the .NET tool |

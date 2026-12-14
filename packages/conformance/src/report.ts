@@ -27,6 +27,7 @@ interface CodebaseScore {
 	mean: number;
 	atTen: number;
 	suppressed?: number;
+	lines?: number;
 }
 
 export interface Report {

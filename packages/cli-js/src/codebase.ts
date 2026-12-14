@@ -14,6 +14,8 @@ export interface FileSize {
 
 export interface CodebaseScore {
 	files: number;
+	/** The files' lines, which weigh their scores: so a tool can combine two codebases. */
+	lines: number;
 	/** Mean of file scores weighted by lines, so a large bad file counts for more. */
 	weighted: number;
 	mean: number;
@@ -28,6 +30,7 @@ export function codebaseScore(files: FileSize[]): CodebaseScore {
 	const scoreSum = files.reduce((sum, f) => sum + f.score, 0);
 	return {
 		files: files.length,
+		lines,
 		weighted: lines === 0 ? 10 : weightedSum / lines,
 		mean: files.length === 0 ? 10 : scoreSum / files.length,
 		atTen: files.filter((f) => f.score >= 10).length,

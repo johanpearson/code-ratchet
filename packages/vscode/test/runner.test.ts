@@ -5,7 +5,7 @@ import { join, resolve } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { dotnetToolIn } from "../src/dotnet-tool.ts";
 import { ignoredPaths, repoRoot } from "../src/git.ts";
-import { check, findCommand, list, NotInstalledError } from "../src/runner.ts";
+import { type Cli, check, findClis, list, NotInstalledError, runsFor } from "../src/runner.ts";
 
 // The real CLI from packages/cli-js, run from source, against a temporary git repo.
 // Vitest runs from the extension folder.
@@ -94,24 +94,25 @@ function withManifest(
 	return { folder, sub };
 }
 
-describe("findCommand", () => {
+const NPM: Cli = { language: "javascript", program: "node", args: ["/x/cli.js"] };
+const DOTNET: Cli = {
+	language: "csharp",
+	program: "dotnet",
+	args: ["tool", "run", "code-ratchet", "--"],
+};
+
+describe("findClis", () => {
 	const unset = { node: "node", cli: "", dotnet: "dotnet" };
 
 	it("uses the setting when given, and asks to install otherwise", () => {
-		expect(findCommand(root, { ...unset, cli: "/x/cli.js" })).toEqual({
-			program: "node",
-			args: ["/x/cli.js"],
-		});
-		expect(() => findCommand(root, unset)).toThrow(NotInstalledError);
+		expect(findClis(root, { ...unset, cli: "/x/cli.js" })).toEqual([NPM]);
+		expect(() => findClis(root, unset)).toThrow(NotInstalledError);
 	});
 
 	it("runs the .NET tool when the nearest tool manifest lists it", () => {
 		const { sub } = withManifest(["dotnet-ef", "Code-Ratchet"]);
 		expect(dotnetToolIn(sub)).toBe(true);
-		expect(findCommand(sub, unset)).toEqual({
-			program: "dotnet",
-			args: ["tool", "run", "code-ratchet", "--"],
-		});
+		expect(findClis(sub, unset)).toEqual([DOTNET]);
 	});
 
 	it("finds a manifest at the folder's root, where .NET 10 creates it", () => {
@@ -132,12 +133,37 @@ describe("findCommand", () => {
 		expect(dotnetToolIn(withManifest(["dotnet-ef"]).sub)).toBe(false);
 	});
 
-	it("prefers the npm package when a project has both", () => {
+	it("finds both in a project that has both", () => {
 		const { folder } = withManifest(["code-ratchet"]);
 		const local = join(folder, "node_modules", "code-ratchet", "dist");
 		mkdirSync(local, { recursive: true });
 		writeFileSync(join(local, "cli.js"), "");
-		expect(findCommand(folder, unset).args).toEqual([join(local, "cli.js")]);
+		expect(findClis(folder, unset).map((cli) => [cli.language, cli.args[0]])).toEqual([
+			["javascript", join(local, "cli.js")],
+			["csharp", "tool"],
+		]);
+	});
+});
+
+describe("runsFor", () => {
+	it("sends C# files to the .NET tool and the rest to the npm package", () => {
+		expect(runsFor(["/r/a.ts", "/r/B.cs", "/r/c.js"], [NPM, DOTNET])).toEqual([
+			[NPM, ["--file", "/r/a.ts", "--file", "/r/c.js"]],
+			[DOTNET, ["--file", "/r/B.cs"]],
+		]);
+	});
+
+	it("sends every file to the one CLI a project has, which skips what it doesn't score", () => {
+		expect(runsFor(["/r/a.ts", "/r/B.cs"], [DOTNET])).toEqual([
+			[DOTNET, ["--file", "/r/a.ts", "--file", "/r/B.cs"]],
+		]);
+	});
+
+	it("runs every CLI on its changes when no file is given", () => {
+		expect(runsFor([], [NPM, DOTNET])).toEqual([
+			[NPM, []],
+			[DOTNET, []],
+		]);
 	});
 });
 

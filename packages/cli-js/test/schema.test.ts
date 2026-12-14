@@ -6,7 +6,7 @@ import type { RatchetReport } from "../src/run.ts";
 import type { RepoPath, Revision } from "../src/types.ts";
 import { schemaErrors } from "./output-schema.ts";
 
-const scores = { files: 2, weighted: 9.5, mean: 9.6, atTen: 1, suppressed: 0 };
+const scores = { files: 2, lines: 100, weighted: 9.5, mean: 9.6, atTen: 1, suppressed: 0 };
 const finding = { rule: "nesting-depth", line: 7, message: "f: nested 4 deep", penalty: 0.4 };
 
 const report: RatchetReport = {

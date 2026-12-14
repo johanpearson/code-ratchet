@@ -36,6 +36,11 @@ export interface CheckResult {
 	codebase: number | null;
 	/** The same at the merge base; only with `--list`. */
 	codebaseOnBase: number | null;
+	/**
+	 * The source lines behind `codebase` and `codebaseOnBase`, to combine the figures of two CLIs;
+	 * null from a CLI that doesn't report them.
+	 */
+	lines: { now: number | null; base: number | null };
 	/** How many files were scored, sources and tests; only with `--list`. */
 	counts: FileCounts | null;
 }
@@ -79,10 +84,11 @@ function isFileResult(value: unknown): value is FileResult {
 
 const isBelow = (value: unknown): value is FileBelow => hasShape(value, BELOW);
 
-function codebaseScore(codebase: unknown): number | null {
+/** A number from the source files' codebase figures: their score or their lines. */
+function sourceFigure(codebase: unknown, key: "weighted" | "lines"): number | null {
 	if (!isObject(codebase) || !isObject(codebase.source)) return null;
-	const weighted = codebase.source.weighted;
-	return typeof weighted === "number" ? weighted : null;
+	const value = codebase.source[key];
+	return typeof value === "number" ? value : null;
 }
 
 function countOf(part: unknown): FileCounts | null {
@@ -131,8 +137,12 @@ export function parseOutput(stdout: string): CheckResult {
 		threshold: Number(json.threshold),
 		files: arrayOf(json.files, isFileResult, "file"),
 		below: arrayOf(json.below, isBelow, "list"),
-		codebase: codebaseScore(json.codebase),
-		codebaseOnBase: codebaseScore(json.codebaseAtBase),
+		codebase: sourceFigure(json.codebase, "weighted"),
+		codebaseOnBase: sourceFigure(json.codebaseAtBase, "weighted"),
+		lines: {
+			now: sourceFigure(json.codebase, "lines"),
+			base: sourceFigure(json.codebaseAtBase, "lines"),
+		},
 		counts: fileCounts(json.codebase),
 	};
 }

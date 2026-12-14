@@ -30,8 +30,8 @@ const report: RatchetReport = {
 	],
 	below: [{ path, score: 9.6 }],
 	codebase: {
-		source: { files: 1, weighted: 9.6, mean: 9.6, atTen: 0, suppressed: 0 },
-		tests: { files: 0, weighted: 10, mean: 10, atTen: 0, suppressed: 0 },
+		source: { files: 1, lines: 100, weighted: 9.6, mean: 9.6, atTen: 0, suppressed: 0 },
+		tests: { files: 0, lines: 0, weighted: 10, mean: 10, atTen: 0, suppressed: 0 },
 	},
 };
 
