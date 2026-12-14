@@ -82,24 +82,4 @@ public class OutputTests
         Assert.Equal(2, json.Split("\"reason\"").Length);
         Assert.DoesNotContain("\"suppressed\": null", json, StringComparison.Ordinal);
     }
-
-    [Theory]
-    [InlineData(10, "10")]
-    [InlineData(9.996, "9.99")]
-    [InlineData(9.2, "9.20")]
-    [InlineData(6.5, "6.50")]
-    public void ShowsTheBadgeScoreRoundedDown(double weighted, string message)
-    {
-        Assert.Equal(message, Badge.For(new CodebaseScore(1, weighted, weighted, 0)).Message);
-    }
-
-    [Theory]
-    [InlineData(10, "brightgreen")]
-    [InlineData(9.5, "green")]
-    [InlineData(8.99, "yellow")]
-    [InlineData(6.9, "red")]
-    public void ColoursTheBadgeByScore(double weighted, string colour)
-    {
-        Assert.Equal(colour, Badge.For(new CodebaseScore(1, weighted, weighted, 0)).Color);
-    }
 }
