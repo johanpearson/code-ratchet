@@ -24,8 +24,11 @@ internal static class CopiedBlocks
 
     private sealed record Statement(SyntaxNode Node, Shaped Shape);
 
-    /// <summary>The shortest run starting at a statement that reaches the minimum size, and its key.</summary>
-    private sealed record Window(int List, int From, int To, string Key, int Start, int End);
+    /// <summary>
+    /// The shortest run starting at a statement that reaches the minimum size, its key, and the
+    /// outermost function it is in (null at the top level).
+    /// </summary>
+    private sealed record Window(int List, int From, int To, string Key, int Start, int End, SyntaxNode? Function);
 
     private sealed record Match(Window Copy, Window Original);
 
@@ -75,9 +78,10 @@ internal static class CopiedBlocks
             if (to < 0) yield break;
             to += from;
             var ids = list[from..(to + 1)].Select(s => s.Shape.Id).ToList();
+            var function = list[from].Node.Ancestors().LastOrDefault(Functions.IsFunction);
             foreach (var key in KeysOf(ids, search))
             {
-                yield return new Window(index, from, to, key, list[from].Node.SpanStart, list[to].Node.Span.End);
+                yield return new Window(index, from, to, key, list[from].Node.SpanStart, list[to].Node.Span.End, function);
             }
         }
     }
@@ -101,7 +105,12 @@ internal static class CopiedBlocks
         return ids.Select((_, skip) => string.Join(',', ids.Select((id, i) => i == skip ? "*" : id.ToString(System.Globalization.CultureInfo.InvariantCulture))));
     }
 
-    /// <summary>Each window with the same key as an earlier window that it does not overlap.</summary>
+    /// <summary>
+    /// Each window with the same key as an earlier window that it does not overlap, in another
+    /// function. Unlike the npm CLI, a run repeated within one function is not a copy: measured on
+    /// open-source C# libraries and their tests, such repeats were seldom duplication a reviewer
+    /// would ask to remove, and they made ordinary edits fail the ratchet.
+    /// </summary>
     private static List<Match> PairWithOriginals(IEnumerable<Window> windows)
     {
         var byKey = new Dictionary<string, List<Window>>(StringComparer.Ordinal);
@@ -109,7 +118,7 @@ internal static class CopiedBlocks
         foreach (var copy in windows.OrderBy(w => w.Start))
         {
             if (!byKey.TryGetValue(copy.Key, out var earlier)) byKey[copy.Key] = earlier = [];
-            var original = earlier.FirstOrDefault(w => w.End <= copy.Start);
+            var original = earlier.FirstOrDefault(w => w.End <= copy.Start && (w.Function is null || w.Function != copy.Function));
             earlier.Add(copy);
             if (original is not null) matches.Add(new Match(copy, original));
         }

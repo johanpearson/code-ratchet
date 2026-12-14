@@ -44,22 +44,54 @@ public class DuplicatesTests
     [Fact]
     public void FindsACopiedBlockInsideDifferentFunctions()
     {
-        const string block = """
-                var total = 0;
-                foreach (var x in xs) { if (x > limit) total += x * factor; else total -= x; }
-                Console.WriteLine(total);
-                return total;
-            """;
         var copy = Assert.Single(DuplicatesIn($"int A(int[] xs, int limit, int factor)\n{{\n{block}\n}}\nint B(int[] xs, int limit, int factor, bool log)\n{{\n    if (log) Console.WriteLine(\"B\");\n{block}\n}}"));
         Assert.Equal((CopyKind.Block, "B", "A"), (copy.Kind, copy.Name, copy.OriginalName));
         Assert.True(copy.Nodes >= CopiedBlocks.MinSourceBlockNodes);
+    }
+
+    private const string block = """
+            var total = 0;
+            foreach (var x in xs)
+            {
+                if (x > limit) total += x * factor; else total -= x;
+            }
+            Console.WriteLine(total);
+            return total;
+        """;
+
+    [Fact]
+    public void LeavesARunRepeatedWithinOneFunctionOut()
+    {
+        const string run = """
+                var total = 0;
+                foreach (var x in xs)
+                {
+                    if (x > limit) total += x * factor; else total -= x;
+                }
+                Console.WriteLine(total);
+            """;
+        Assert.Empty(DuplicatesIn($"int A(int[] xs, int limit, int factor)\n{{\n{run}\n{run}\nreturn 0;\n}}"));
+    }
+
+    [Fact]
+    public void LeavesBlocksOfFewerThanFiveLinesOut()
+    {
+        var shortBlock = string.Join(' ', block.Split('\n').Select(line => line.Trim()));
+        Assert.Empty(DuplicatesIn($"int A(int[] xs, int limit, int factor)\n{{\n{shortBlock}\n}}\nint B(int[] xs, int limit, int factor, bool log)\n{{\n    if (log) Console.WriteLine(\"B\");\n{shortBlock}\n}}"));
     }
 
     [Fact]
     public void FindsNearCopiesInSourceFilesOnly()
     {
         const string first = """
-            void A(int[] xs) { var a = xs.Length; Console.WriteLine(a * 2); Console.WriteLine(xs[0] + a); Console.Error.WriteLine("done"); }
+            void A(int[] xs)
+            {
+                var a = xs.Length;
+                Console.WriteLine(a * 2);
+                Console.WriteLine(xs[0] + a);
+                Console.WriteLine(xs[^1] - a);
+                Console.Error.WriteLine("done");
+            }
             """;
         // One statement changed for another of about the same size, so the runs line up.
         var second = first.Replace("void A", "void B").Replace("Console.WriteLine(a * 2);", "Log(a, a + b.c);");

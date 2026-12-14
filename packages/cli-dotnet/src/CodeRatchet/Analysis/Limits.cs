@@ -63,5 +63,11 @@ internal static class Limits
     public const int DuplicateNodes = 20;
     /// <summary>A copied block of statements, found from this size.</summary>
     public const int DuplicateBlockNodes = CopiedBlocks.MinSourceBlockNodes;
+    /// <summary>
+    /// A copied block is also reported only from this many lines. The npm CLI counts nodes only;
+    /// measured on open-source C# libraries and their tests, shorter blocks that reach the node
+    /// minimum were seldom duplication a reviewer would ask to remove.
+    /// </summary>
+    public const int DuplicateBlockLines = 5;
     public const int DuplicateAssertions = 3;
 }
