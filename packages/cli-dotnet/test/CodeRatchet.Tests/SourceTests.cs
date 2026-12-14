@@ -10,6 +10,8 @@ public class SourceTests
     [InlineData("obj/Cart.g.cs", false)]
     [InlineData("src/Cart.generated.cs", false)]
     [InlineData("src/cart.ts", false)]
+    [InlineData("node_modules/pkg/Cart.cs", false)]
+    [InlineData("src/App/node_modules/pkg/Cart.cs", false)]
     public void ScoresCSharpFilesThatAreNotGenerated(string path, bool scored)
     {
         Assert.Equal(scored, Source.IsScored(path, Rules));

@@ -5,6 +5,7 @@ import { dirname } from "node:path";
 import * as vscode from "vscode";
 import type { CheckResult } from "./output.ts";
 import { check, NotInstalledError, type RunnerSettings } from "./runner.ts";
+import { isSkipped } from "./skipped.ts";
 import { applyStatus, type Scored } from "./status-bar.ts";
 import { toDiagnostics } from "./vscode-diagnostics.ts";
 import { onDisk } from "./vscode-disk.ts";
@@ -52,7 +53,9 @@ function report(state: State, error: unknown): void {
 }
 
 const isScoredDocument = (document: vscode.TextDocument) =>
-	SCORED_LANGUAGES.has(document.languageId) && document.uri.scheme === "file";
+	SCORED_LANGUAGES.has(document.languageId) &&
+	document.uri.scheme === "file" &&
+	!isSkipped(document.uri.fsPath);
 
 /** Shows a document's result in its editor, the status bar and the sidebar. */
 function apply(state: State, document: vscode.TextDocument, result: CheckResult): void {

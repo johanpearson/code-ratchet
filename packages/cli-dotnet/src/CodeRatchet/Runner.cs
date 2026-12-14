@@ -72,12 +72,16 @@ internal sealed class Runner(Repo repo, FileRules rules)
         return changes;
     }
 
-    /// <summary>The given files now and at the base, changed or not; a renamed file is compared with its old path.</summary>
+    /// <summary>
+    /// The given files now and at the base, changed or not; a renamed file is compared with its old path.
+    /// Only files a full run would score are scored: an editor also opens files that git ignores, such as build output.
+    /// </summary>
     private List<Change> GivenFiles(string commit, IReadOnlyList<string> paths)
     {
         var changed = Git.ChangedFiles(repo, commit).ToDictionary(f => f.Path, StringComparer.Ordinal);
+        var scored = ScoredPaths().ToHashSet(StringComparer.Ordinal);
         var changes = new List<Change>();
-        foreach (var path in paths.Where(p => Source.IsScored(p, rules)))
+        foreach (var path in paths.Where(scored.Contains))
         {
             if (ScoreNow(path) is not { } now) continue;
             var basePath = changed.TryGetValue(path, out var file) ? file.BasePath : path;
@@ -90,11 +94,12 @@ internal sealed class Runner(Repo repo, FileRules rules)
 
     /// <summary>Every scored file as it is now, each parsed once for both the list and the codebase score.</summary>
     private List<SizedFile> ScoreAllNow() =>
-        Git.ListFiles(repo)
-            .Where(path => Source.IsScored(path, rules))
+        ScoredPaths()
             .Select(path => ReadNow(path) is { } text ? Codebase.Sized(new SourceFile(path, text), rules) : null)
             .OfType<SizedFile>()
             .ToList();
+
+    private IEnumerable<string> ScoredPaths() => Git.ListFiles(repo).Where(path => Source.IsScored(path, rules));
 
     private CodebaseScores CodebaseAt(string commit)
     {

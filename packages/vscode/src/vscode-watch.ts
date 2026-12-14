@@ -1,6 +1,7 @@
 // Notices JavaScript, TypeScript and C# files changing on disk, from any source: a save, a git
 // checkout, a formatter run in the terminal, or another tool. A burst of changes comes as one call.
 import * as vscode from "vscode";
+import { isSkipped } from "./skipped.ts";
 
 export interface DiskChanges {
 	/** Files created or changed, by absolute path. */
@@ -10,8 +11,6 @@ export interface DiskChanges {
 }
 
 const PATTERN = "**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,cs}";
-/** Dependencies and build output: node_modules, and .NET's bin and obj. */
-const SKIPPED = /[\\/](node_modules|\.git|bin|obj)[\\/]/;
 /** Long enough to gather a checkout's changes, short enough to feel immediate after a save. */
 const DELAY_MS = 300;
 
@@ -27,7 +26,7 @@ export function watchScoredFiles(onChanges: (changes: DiskChanges) => void): vsc
 		onChanges(changes);
 	};
 	const note = (uri: vscode.Uri, gone: boolean) => {
-		if (SKIPPED.test(uri.fsPath)) return;
+		if (isSkipped(uri.fsPath)) return;
 		if (gone) deleted = true;
 		else changed.add(uri.fsPath);
 		clearTimeout(timer);
