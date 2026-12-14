@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { runCli } from "../src/cli.ts";
 import { language } from "../src/languages.ts";
-import { repoWith } from "../src/repo.ts";
+import { makeRepo, repoWith } from "../src/repo.ts";
 import { check } from "../src/report.ts";
 
 const lang = language();
@@ -35,6 +35,29 @@ describe("--file", () => {
 			code: 0,
 			report: { files: [], passed: true },
 		});
+	});
+
+	it("skips files that git ignores and installed packages, as a full run does", () => {
+		const repo = repoWith({ ".gitignore": "build/\n" });
+		const ignored = `build/${alpha}`;
+		// Not in .gitignore, and still left out.
+		const installed = `node_modules/pkg/${beta}`;
+		repo.write(ignored, lang.nested("alpha"));
+		repo.write(installed, lang.nested("beta"));
+		expect(check(repo.root, "--file", ignored, "--file", installed)).toMatchObject({
+			code: 0,
+			report: { files: [], passed: true },
+		});
+		expect(check(repo.root).report.files).toEqual([]);
+	});
+
+	it("skips a file outside the repo", () => {
+		const repo = repoWith({ [alpha]: lang.clean("alpha") });
+		const outside = makeRepo();
+		outside.write(gamma, lang.nested("gamma"));
+		const { code, report } = check(repo.root, "--file", `${outside.root}/${gamma}`);
+		expect(code).toBe(0);
+		expect(report.files).toEqual([]);
 	});
 });
 

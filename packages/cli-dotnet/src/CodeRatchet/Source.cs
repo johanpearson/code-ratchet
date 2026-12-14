@@ -15,7 +15,12 @@ internal static partial class Source
     [GeneratedRegex(@"<auto-?generated|@generated\b", RegexOptions.IgnoreCase)]
     private static partial Regex GeneratedComment();
 
-    public static bool IsScored(string path, FileRules rules) => rules.Source.IsMatch(path) && !GeneratedName().IsMatch(path);
+    // Installed packages are someone else's code, even in a repo whose .gitignore doesn't list them.
+    [GeneratedRegex(@"(^|/)node_modules/")]
+    private static partial Regex Dependency();
+
+    public static bool IsScored(string path, FileRules rules) =>
+        rules.Source.IsMatch(path) && !GeneratedName().IsMatch(path) && !Dependency().IsMatch(path);
 
     public static bool IsTest(string path, FileRules rules) => rules.Test.IsMatch(path);
 

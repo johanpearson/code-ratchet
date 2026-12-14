@@ -37,7 +37,14 @@ describe("loadConfig", () => {
 			"h.jsx",
 		];
 		for (const file of scored) expect(isScored(path(file), rules)).toBe(true);
-		const skipped = ["src/types.d.ts", "src/types.d.mts", "README.md", "data.json"];
+		const skipped = [
+			"src/types.d.ts",
+			"src/types.d.mts",
+			"README.md",
+			"data.json",
+			"node_modules/pkg/index.js",
+			"packages/app/node_modules/pkg/lib/a.ts",
+		];
 		for (const file of skipped) expect(isScored(path(file), rules)).toBe(false);
 	});
 

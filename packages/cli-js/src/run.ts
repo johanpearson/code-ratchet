@@ -97,12 +97,14 @@ function changesSince(scope: Scope, base: Revision): Change[] {
 
 /**
  * The given files as they are now and at the base, whether or not they changed. A file renamed
- * since the base is compared with its old path, as in a full run.
+ * since the base is compared with its old path, as in a full run. Only files a full run would
+ * score are scored: an editor also opens files that git ignores, such as installed packages.
  */
 function givenFiles(scope: Scope, base: Revision, paths: RepoPath[]): Change[] {
 	const changed = new Map(changedFiles(scope.repo, base).map((file) => [file.path, file]));
+	const scored = new Set(scoredPaths(scope));
 	return paths
-		.filter((path) => isScored(path, scope.rules))
+		.filter((path) => scored.has(path))
 		.flatMap((path) => {
 			const now = scoreNow(scope, path);
 			if (!now) return [];

@@ -14,11 +14,13 @@ export interface SourceFile {
 const GENERATED = /@generated\b/;
 // Type declarations hold no logic to score.
 const DECLARATION = /\.d\.[mc]?ts$/;
+// Installed packages are someone else's code, even in a repo whose .gitignore doesn't list them.
+const DEPENDENCY = /(^|\/)node_modules\//;
 
 const matches = (pattern: RegExp, path: RepoPath) => pattern.test(path);
 
 export function isScored(path: RepoPath, rules: FileRules): boolean {
-	return matches(rules.source, path) && !DECLARATION.test(path);
+	return matches(rules.source, path) && !DECLARATION.test(path) && !DEPENDENCY.test(path);
 }
 
 export function isTest(path: RepoPath, rules: FileRules): boolean {
