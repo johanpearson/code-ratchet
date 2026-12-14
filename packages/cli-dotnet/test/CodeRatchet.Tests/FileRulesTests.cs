@@ -19,7 +19,7 @@ public class FileRulesTests
     {
         var metrics = new FileMetrics { Lines = 1500, CodeLines = 1100, NamedFunctions = 80, Functions = [Fn()] };
         Assert.Equal(0.6, Only(metrics, "long-file").Penalty, 6);
-        Assert.Equal(0.55, Only(metrics, "function-count").Penalty, 6);
+        Assert.Equal(0.45, Only(metrics, "function-count").Penalty, 6);
     }
 
     [Fact]
@@ -36,6 +36,7 @@ public class FileRulesTests
         var metrics = new FileMetrics { Lines = 100, Functions = [.. Enumerable.Repeat(Fn(cyclomatic: 7), 5)] };
         var finding = Only(metrics, "file-complexity");
         Assert.Equal("30 branches across the file's functions, mean cyclomatic complexity 7.0 (limits 25 and 4)", finding.Message);
+        Assert.Equal(0.525, finding.Penalty, 6);
     }
 
     [Fact]
@@ -49,8 +50,11 @@ public class FileRulesTests
     public void FindsAnInterfaceOfMostlyStringsOrBuiltInTypes()
     {
         var metrics = new FileMetrics { Lines = 20, Functions = [Fn(parameters: new(4, 4, 4, 4)), Fn(parameters: new(3, 3, 2, 2))] };
-        Assert.Equal("6 of 7 function parameters are strings (limit 50%)", Only(metrics, "string-parameters").Message);
-        Assert.StartsWith("6 of 7 typed parameters", Only(metrics, "primitive-parameters").Message, StringComparison.Ordinal);
+        var strings = Only(metrics, "string-parameters");
+        Assert.Equal(("6 of 7 function parameters are strings (limit 50%)", 0.5), (strings.Message, strings.Penalty));
+        var primitives = Only(metrics, "primitive-parameters");
+        Assert.StartsWith("6 of 7 typed parameters", primitives.Message, StringComparison.Ordinal);
+        Assert.Equal(0.1, primitives.Penalty);
     }
 
     [Fact]
