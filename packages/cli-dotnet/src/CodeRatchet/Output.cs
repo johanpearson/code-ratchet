@@ -86,17 +86,21 @@ internal static class Output
         return lines;
     }
 
+    /// <summary>The findings that cost points; suppressed ones are only in the JSON and the codebase figures.</summary>
+    private static IEnumerable<Finding> ScoredFindings(Problem problem) => problem.Findings.Where(f => f.Suppressed != true);
+
     private static IEnumerable<OutputLine> ProblemLines(Problem problem) =>
         [
             Err($"\n{problem.Path} {problem.Message}"),
-            .. problem.Findings.Select(f => Err($"  {problem.Path}:{f.Line}  {f.Rule}  {f.Message}  (−{Fixed(f.Penalty, 2)})")),
+            .. ScoredFindings(problem).Select(f => Err($"  {problem.Path}:{f.Line}  {f.Rule}  {f.Message}  (−{Fixed(f.Penalty, 2)})")),
         ];
 
     private static IEnumerable<OutputLine> CodebaseLines(string label, CodebaseScores scores) =>
         [Out($"{label} source: {Describe(scores.Source)}"), Out($"{label} tests: {Describe(scores.Tests)}")];
 
     private static string Describe(CodebaseScore score) =>
-        $"{Fixed(score.Weighted, 2)} weighted by lines, {Fixed(score.Mean, 2)} mean, {score.AtTen} of {score.Files} files at 10";
+        $"{Fixed(score.Weighted, 2)} weighted by lines, {Fixed(score.Mean, 2)} mean, {score.AtTen} of {score.Files} files at 10"
+        + (score.Suppressed > 0 ? $" ({score.Suppressed} finding(s) suppressed)" : "");
 
     // Workflow commands escape these characters; property values also escape `:` and `,`.
     private static string EscapeData(string text) =>
@@ -111,7 +115,7 @@ internal static class Output
         report.Problems.SelectMany(problem => (IEnumerable<OutputLine>)
         [
             Out($"::error file={EscapeProperty(problem.Path)}::{EscapeData(problem.Message)}"),
-            .. problem.Findings.Select(f => Out(
+            .. ScoredFindings(problem).Select(f => Out(
                 $"::error file={EscapeProperty(problem.Path)},line={f.Line},title={EscapeProperty($"{f.Rule} (−{Fixed(f.Penalty, 2)})")}::{EscapeData(f.Message)}")),
         ]);
 

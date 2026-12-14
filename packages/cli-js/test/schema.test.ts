@@ -6,7 +6,7 @@ import type { RatchetReport } from "../src/run.ts";
 import type { RepoPath, Revision } from "../src/types.ts";
 import { schemaErrors } from "./output-schema.ts";
 
-const scores = { files: 2, weighted: 9.5, mean: 9.6, atTen: 1 };
+const scores = { files: 2, weighted: 9.5, mean: 9.6, atTen: 1, suppressed: 0 };
 const finding = { rule: "nesting-depth", line: 7, message: "f: nested 4 deep", penalty: 0.4 };
 
 const report: RatchetReport = {
@@ -46,5 +46,17 @@ describe("output schema", () => {
 		const badFinding = { ...finding, line: 0, rule: "Nesting Depth" };
 		const file = { ...json.files[0], findings: [badFinding] };
 		expect(schemaErrors({ ...json, files: [file] })).toHaveLength(2);
+	});
+
+	it("accepts a suppressed finding with its reason, and rejects one without", () => {
+		const json = toJson(report);
+		const withFindings = (findings: object[]) => ({
+			...json,
+			files: [{ ...json.files[0], findings }],
+		});
+		const accepted = { ...finding, suppressed: true, reason: "a lookup table" };
+		expect(schemaErrors(withFindings([accepted, finding]))).toEqual([]);
+		const { reason: _, ...withoutReason } = accepted;
+		expect(schemaErrors(withFindings([withoutReason]))).not.toEqual([]);
 	});
 });

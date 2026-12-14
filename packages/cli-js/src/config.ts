@@ -1,9 +1,10 @@
 // What a project tells `code-ratchet`: which folders to score, which files are source and which
-// are tests, the score a new file must reach, and the ref to compare with. Everything has a
+// are tests, which to leave out, the score a new file must reach, and the ref to compare with. Everything has a
 // default, so a project without a config file scores every source file git knows about.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
+import { compileGlobs } from "./glob.ts";
 import { asRevision, type RepoPath, type RepoRoot, type Revision } from "./types.ts";
 
 export const CONFIG_FILE = "code-ratchet.config.json";
@@ -12,6 +13,8 @@ export const CONFIG_FILE = "code-ratchet.config.json";
 export interface FileRules {
 	source: RegExp;
 	test: RegExp;
+	/** Files left out of scoring, from the `exclude` globs (glob.ts); absent when there are none. */
+	exclude?: RegExp;
 }
 
 export interface RatchetConfig {
@@ -47,10 +50,18 @@ const pattern = z.string().transform((value, ctx) => {
 	}
 });
 
+const globs = z.array(z.string()).transform((patterns, ctx) => {
+	if (patterns.length === 0) return undefined;
+	const compiled = compileGlobs(patterns);
+	for (const problem of compiled.problems ?? []) ctx.addIssue({ code: "custom", message: problem });
+	return compiled.problems ? z.NEVER : compiled.matcher;
+});
+
 const ConfigFile = z.strictObject({
 	roots: z.array(z.string().min(1)).min(1).optional(),
 	source: pattern.optional(),
 	test: pattern.optional(),
+	exclude: globs.optional(),
 	threshold: z.number().min(1).max(10).optional(),
 	base: z.string().min(1).optional(),
 });
@@ -67,6 +78,7 @@ export function parseConfig(raw: unknown): RatchetConfig {
 		files: {
 			source: file.source ?? DEFAULT_CONFIG.files.source,
 			test: file.test ?? DEFAULT_CONFIG.files.test,
+			...(file.exclude ? { exclude: file.exclude } : {}),
 		},
 		threshold: file.threshold ?? DEFAULT_CONFIG.threshold,
 		base: file.base ? asRevision(file.base) : DEFAULT_CONFIG.base,

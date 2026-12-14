@@ -9,8 +9,11 @@ export interface Language {
 	testPath(name: string): string;
 	/** Source with no finding, so it scores 10. Names differ, so files don't duplicate each other. */
 	clean(name: string): string;
-	/** Source with one function nested too deep, so it has a `nesting-depth` finding. */
-	nested(name: string): string;
+	/**
+	 * Source with one function nested too deep, so it has a `nesting-depth` finding. A `comment`,
+	 * delimiters included, goes on the line above the function.
+	 */
+	nested(name: string, comment?: string): string;
 	/** A test file with no finding. */
 	test(name: string): string;
 	/** Put first in a file, it marks the file as generated, so it is not scored. */
@@ -22,7 +25,7 @@ const typescript: Language = {
 	sourcePath: (name) => `src/${name}.ts`,
 	testPath: (name) => `test/${name}.test.ts`,
 	clean: (name) => `export const ${name} = 1;\n`,
-	nested: (name) => `export function ${name}(a: number) {
+	nested: (name, comment) => `${comment ? `${comment}\n` : ""}export function ${name}(a: number) {
 	if (a) { if (a > 1) { if (a > 2) { if (a > 3) { return 4; } } } }
 	return 0;
 }
@@ -42,9 +45,9 @@ const csharp: Language = {
     public const int Value = 1;
 }
 `,
-	nested: (name) => `public static class ${pascal(name)}
+	nested: (name, comment) => `public static class ${pascal(name)}
 {
-    public static int Check(int a)
+${comment ? `    ${comment}\n` : ""}    public static int Check(int a)
     {
         if (a > 0) { if (a > 1) { if (a > 2) { if (a > 3) { return 4; } } } }
         return 0;

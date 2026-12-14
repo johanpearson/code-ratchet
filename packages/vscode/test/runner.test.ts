@@ -71,16 +71,23 @@ describe("ignoredPaths", () => {
 	});
 });
 
-/** A folder with a dotnet tool manifest that lists `tools`, and a sub-folder in it. */
-function withManifest(tools: string[]): { folder: string; sub: string } {
-	const folder = mkdtempSync(join(tmpdir(), "ratchet-manifest-"));
+/**
+ * A folder with a dotnet tool manifest that lists `tools`, and a sub-folder in it. The manifest is
+ * in `.config`, as SDKs before .NET 10 put it, or in the folder itself, as .NET 10 does.
+ */
+function withManifest(
+	tools: string[],
+	at = ".config",
+	folder = mkdtempSync(join(tmpdir(), "ratchet-manifest-")),
+	isRoot = false,
+): { folder: string; sub: string } {
 	const entries = Object.fromEntries(
 		tools.map((tool) => [tool, { version: "0.4.0", commands: [tool] }]),
 	);
-	mkdirSync(join(folder, ".config"));
+	mkdirSync(join(folder, at), { recursive: true });
 	writeFileSync(
-		join(folder, ".config", "dotnet-tools.json"),
-		JSON.stringify({ version: 1, tools: entries }),
+		join(folder, at, "dotnet-tools.json"),
+		JSON.stringify({ version: 1, isRoot, tools: entries }),
 	);
 	const sub = join(folder, "src", "App");
 	mkdirSync(sub, { recursive: true });
@@ -105,6 +112,20 @@ describe("findCommand", () => {
 			program: "dotnet",
 			args: ["tool", "run", "code-ratchet", "--"],
 		});
+	});
+
+	it("finds a manifest at the folder's root, where .NET 10 creates it", () => {
+		expect(dotnetToolIn(withManifest(["code-ratchet"], ".").sub)).toBe(true);
+	});
+
+	it("reads past a nearer manifest without code-ratchet, unless it is the root", () => {
+		const { folder } = withManifest(["code-ratchet"]);
+		const project = join(folder, "src", "App");
+		withManifest(["dotnet-ef"], ".", project);
+		expect(dotnetToolIn(project)).toBe(true);
+		const rooted = join(folder, "src", "Rooted");
+		withManifest(["dotnet-ef"], ".", rooted, true);
+		expect(dotnetToolIn(rooted)).toBe(false);
 	});
 
 	it("ignores a manifest without code-ratchet", () => {

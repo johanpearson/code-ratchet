@@ -2,10 +2,21 @@
 // main, and a new file must reach the threshold. The base commit is the record, so there is no
 // baseline file to update or forget.
 using System.Globalization;
+using System.Text.Json.Serialization;
 
 namespace CodeRatchet;
 
-internal sealed record Finding(string Rule, int Line, string Message, double Penalty);
+/// <summary>
+/// Penalty is what it takes off the score. A finding accepted with a `code-ratchet-ignore` comment
+/// is Suppressed, with the comment's Reason: reported, but it takes nothing off.
+/// </summary>
+internal sealed record Finding(
+    string Rule,
+    int Line,
+    string Message,
+    double Penalty,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? Suppressed = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Reason = null);
 
 internal sealed record Scored(double Score, IReadOnlyList<Finding> Findings);
 

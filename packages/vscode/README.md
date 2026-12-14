@@ -4,7 +4,7 @@ Shows [code-ratchet](https://github.com/johanpearson/code-ratchet) findings in t
 
 ![VS Code with the code-ratchet extension: the Overview shows the codebase score, 9.72, in a red ring, 0.06 below main, with its trend and how the files score; the Files list shows a file that got worse; a function's nesting finding shows in a hover; and the status bar shows the codebase score and the file's score, 9.7, down from 10 on main](https://raw.githubusercontent.com/johanpearson/code-ratchet/main/docs/images/vscode.png)
 
-- Each finding is shown at its line. Files that got worse than on the base, or new files below 10, get warnings. Other files below 10 get information markers.
+- Each finding is shown at its line. Files that got worse than on the base, or new files below 10, get warnings. Other files below 10 get information markers. A finding the project accepted with a `code-ratchet-ignore` comment is a hint, with its reason.
 - The status bar shows the codebase score, with an arrow when it is lower or higher than on the base, and the open file's score, with its score on the base when that is different. Click the codebase score to open the Overview, and the file's score to open the Problems panel.
 - A file is scored when you open it and each time you save it.
 - The code-ratchet icon in the activity bar opens two views. **Overview** shows the codebase score as a ring, how it compares with the base, its trend over the last runs, and how many files score 10, pass, or fall below the threshold. The ring pulses red when a file gets worse or the score falls, and green when it gets better.
@@ -17,7 +17,7 @@ Shows [code-ratchet](https://github.com/johanpearson/code-ratchet) findings in t
 The project must have code-ratchet installed. The extension runs the project's own copy, so it scores with the same version and `code-ratchet.config.json` as CI.
 
 - **JavaScript and TypeScript**: the npm package (`npm install --save-dev code-ratchet`), with `node` on the PATH.
-- **C#**: the .NET tool in the repo's tool manifest (`dotnet tool install code-ratchet`), with `dotnet` on the PATH. The extension finds it through the nearest `.config/dotnet-tools.json`.
+- **C#**: the .NET tool in the repo's tool manifest (`dotnet tool install code-ratchet`), with `dotnet` on the PATH. The extension finds it through the nearest manifest, `dotnet-tools.json` or `.config/dotnet-tools.json`, as `dotnet` does.
 
 A project with both uses the npm package for now.
 

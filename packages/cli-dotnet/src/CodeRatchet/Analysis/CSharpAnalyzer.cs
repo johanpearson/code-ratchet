@@ -19,6 +19,7 @@ internal static class CSharpAnalyzer
             CyclomaticTotal = fn.Metrics.Cyclomatic + fn.NestedPaths,
             Callers = CallersOf(fn, found),
         }, fn.OwnName)).ToList();
+        var suppressions = Suppressions.Read(root, text, [.. found.Select(fn => new LineRange(fn.Metrics.Line, fn.Metrics.EndLine))]);
         return new FileMetrics
         {
             Lines = LinesIn(text),
@@ -28,6 +29,7 @@ internal static class CSharpAnalyzer
             Cohesion = Cohesion.Of(root),
             Duplicates = Duplicates.Find(root, functions, closeDuplicates),
             AssertionBlocks = Assertions.Find(root),
+            Suppressions = suppressions,
         };
     }
 
@@ -139,6 +141,7 @@ internal static class CSharpAnalyzer
             // An unnamed callback is reported under the function that contains it.
             Name = ownName is null && at.Outer is not null ? $"{at.Outer} › {name}" : name,
             Line = Functions.LineOf(function),
+            EndLine = function.GetLocation().GetLineSpan().EndLinePosition.Line + 1,
             Lines = code.Count(line => !paths.NestedLines.Contains(line)),
             Span = code.Count,
             Named = ownName is not null,

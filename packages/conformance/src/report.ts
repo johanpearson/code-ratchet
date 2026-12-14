@@ -8,6 +8,8 @@ export interface Finding {
 	line: number;
 	message: string;
 	penalty: number;
+	suppressed?: true;
+	reason?: string;
 }
 
 export interface FileResult {
@@ -24,6 +26,7 @@ interface CodebaseScore {
 	weighted: number;
 	mean: number;
 	atTen: number;
+	suppressed?: number;
 }
 
 export interface Report {

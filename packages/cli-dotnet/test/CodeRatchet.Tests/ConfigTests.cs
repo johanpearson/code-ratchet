@@ -27,10 +27,22 @@ public class ConfigTests
     [InlineData("""{ "roots": [] }""")]
     [InlineData("""{ "source": "(" }""")]
     [InlineData("""{ "base": "" }""")]
+    [InlineData("""{ "exclude": "src/**" }""")]
+    [InlineData("""{ "exclude": ["src/*.{cs,csx}"] }""")]
     public void RefusesAFileThatIsNotValid(string text)
     {
         var error = Assert.Throws<ConfigException>(() => Config.Parse(text));
         Assert.StartsWith(Config.FileName, error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void LeavesOutTheFilesTheExcludeGlobsMatchAndNothingByDefault()
+    {
+        var files = Config.Parse("""{ "exclude": ["src/Legacy/**", "**/Migrations/**"] }""").Files;
+        string[] paths = ["src/Legacy/Old.cs", "src/Data/Migrations/0001_Init.cs", "src/Cart.cs"];
+        Assert.Equal(["src/Cart.cs"], paths.Where(path => Source.IsScored(path, files)));
+        Assert.Null(Config.Default.Files.Exclude);
+        Assert.Null(Config.Parse("""{ "exclude": [] }""").Files.Exclude);
     }
 
     [Fact]

@@ -5,12 +5,18 @@
 // which file to fix first, not whether it passes.
 import type { Duplicate, FileMetrics, FunctionMetrics } from "./analyse.ts";
 import { MIN_BLOCK_NODES, MIN_SOURCE_BLOCK_NODES } from "./duplication.ts";
+import { applySuppressions } from "./suppressed.ts";
 
 export interface Finding {
 	rule: string;
 	line: number;
 	message: string;
+	/** What it takes off the score; a suppressed finding takes nothing off. */
 	penalty: number;
+	/** Accepted with a `code-ratchet-ignore` comment: reported, but not scored. */
+	suppressed?: true;
+	/** The comment's reason, with `suppressed`. */
+	reason?: string;
 }
 
 export interface FileScore {
@@ -243,14 +249,28 @@ export function round(score: number): number {
 	return Math.round(score * 100) / 100;
 }
 
+/** The rules a `code-ratchet-ignore` comment can name. */
+export const RULE_IDS: readonly string[] = [
+	...Object.keys(FUNCTION_RULES),
+	"compound-condition",
+	...Object.keys(FILE_RULES),
+	"duplicate-code",
+	"long-assertion-run",
+	"repeated-assertions",
+];
+
 export function scoreFile(metrics: FileMetrics, options: { test: boolean }): FileScore {
-	const findings = [
+	const found = [
 		...metrics.functions.flatMap(functionFindings),
 		...collect(FILE_RULES, metrics, { line: 1, prefix: "" }),
 		...duplicateFindings(metrics),
 		...(options.test ? testFindings(metrics) : []),
-	].sort((a, b) => a.line - b.line || a.rule.localeCompare(b.rule));
-	const total = findings.reduce((sum, f) => sum + f.penalty, 0);
+	];
+	const ids = { all: RULE_IDS, file: Object.keys(FILE_RULES) };
+	const findings = applySuppressions(found, metrics.suppressions, ids).sort(
+		(a, b) => a.line - b.line || a.rule.localeCompare(b.rule),
+	);
+	const total = findings.reduce((sum, f) => (f.suppressed ? sum : sum + f.penalty), 0);
 	return { score: round(1 + 9 * Math.exp(-total / SATURATION)), findings };
 }
 

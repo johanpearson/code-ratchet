@@ -17,6 +17,12 @@ function label(file: FileResult, base: string): string {
 	return `${now} (${formatScore(file.baseScore)} on ${base})`;
 }
 
+function findingCount({ findings }: FileResult): string {
+	const suppressed = findings.filter((finding) => finding.suppressed).length;
+	const scored = `${findings.length - suppressed} finding(s)`;
+	return suppressed > 0 ? `${scored}, ${suppressed} suppressed` : scored;
+}
+
 function tooltip(file: FileResult, base: string): string {
 	const before =
 		file.baseScore === null ? `New since ${base}` : `${formatScore(file.baseScore)} on ${base}`;
@@ -24,7 +30,7 @@ function tooltip(file: FileResult, base: string): string {
 		`code-ratchet: ${formatScore(file.score)} of 10`,
 		before,
 		...(file.problem ? [`Fails: ${file.problem}`] : []),
-		`${file.findings.length} finding(s)`,
+		findingCount(file),
 	];
 	return lines.join("\n");
 }

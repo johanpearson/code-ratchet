@@ -5,6 +5,7 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import * as vscode from "vscode";
 import type { Api } from "../../src/extension.ts";
+import { type Demo, demoNamed, type Target } from "./demo.ts";
 
 interface ShotEnv {
 	/** Part of the window title, to find the window. */
@@ -13,13 +14,6 @@ interface ShotEnv {
 	script: string;
 	/** Where the PNG goes. */
 	out: string;
-}
-
-interface Target {
-	file: string;
-	/** 1-based, as code-ratchet reports it. */
-	line: number;
-	column: number;
 }
 
 /** Lets VS Code finish drawing after a change. */
@@ -66,24 +60,6 @@ async function openSidebar(): Promise<void> {
 	await settle();
 }
 
-/** A draft file, worst first, so the Overview's trend dips and recovers before the picture. */
-const DRAFTS = [
-	`export function rate(a, b, c, d, e, f) {
-	if (a) { if (b) { if (c) { if (d) { return e; } } } }
-	return f;
-}
-`,
-	`export function rate(a: number, b: number): number {
-	if (a > 0) { if (b > 0) { return a * b; } }
-	return 0;
-}
-`,
-	`export function rate(a: number, b: number): number {
-	return a > 0 && b > 0 ? a * b : 0;
-}
-`,
-];
-
 /** Rescoring the repo waits 3 s for more changes, then takes a moment. */
 const RESCORED_MS = 6000;
 
@@ -91,18 +67,18 @@ const RESCORED_MS = 6000;
  * Writes each draft, then deletes it, waiting each time for the whole-repo rescore, which adds a
  * point to the trend.
  */
-async function buildTrend(): Promise<void> {
+async function buildTrend({ draft: { path, texts } }: Demo): Promise<void> {
 	const api = await extensionApi();
 	// The first whole-repo list is the trend's first point.
 	await api?.listedPaths();
 	const folder = workspaceFolder();
-	const draft = join(folder.uri.fsPath, "src", "rate.ts");
+	const draft = join(folder.uri.fsPath, path);
 	const rescored = () => new Promise((done) => setTimeout(done, RESCORED_MS));
-	for (const text of DRAFTS) {
+	for (const text of texts) {
 		writeFileSync(draft, text);
 		await rescored();
 	}
-	// Without the draft, the codebase is back below main, as invoice.ts got worse.
+	// Without the draft, the codebase is back below main, as the changed file got worse.
 	rmSync(draft);
 	await rescored();
 }
@@ -123,13 +99,13 @@ async function hoverAt(target: Target): Promise<void> {
 
 export async function run(): Promise<void> {
 	const env = shotEnv();
+	const demo = demoNamed(process.env.SHOT_DEMO);
 	mkdirSync(dirname(env.out), { recursive: true });
 	shot("resize", env);
 	await settle();
-	await buildTrend();
+	await buildTrend(demo);
 	await openSidebar();
 	await vscode.commands.executeCommand("notifications.clearAll");
-	// The cursor on `total`, whose nesting finding is reported on its first line.
-	await hoverAt({ file: "src/invoice.ts", line: 11, column: 17 });
+	await hoverAt(demo.hover);
 	console.log(shot("capture", env));
 }

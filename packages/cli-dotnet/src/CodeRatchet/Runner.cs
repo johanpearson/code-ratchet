@@ -64,8 +64,8 @@ internal sealed class Runner(Repo repo, FileRules rules)
         {
             if (ScoreNow(file.Path) is not { } now) continue;
             // An empty file at the base still has a score; only a missing one is new.
-            var before = file.BasePath is not null && atBase.TryGetValue(file.BasePath, out var text)
-                ? Source.ScoreOf(new SourceFile(file.BasePath, text), rules)
+            var before = ComparedPath(file.BasePath) is { } basePath && atBase.TryGetValue(basePath, out var text)
+                ? Source.ScoreOf(new SourceFile(basePath, text), rules)
                 : null;
             changes.Add(new Change(file.Path, now, before));
         }
@@ -84,13 +84,20 @@ internal sealed class Runner(Repo repo, FileRules rules)
         foreach (var path in paths.Where(scored.Contains))
         {
             if (ScoreNow(path) is not { } now) continue;
-            var basePath = changed.TryGetValue(path, out var file) ? file.BasePath : path;
+            var basePath = ComparedPath(changed.TryGetValue(path, out var file) ? file.BasePath : path);
             var text = basePath is null ? null : Git.ReadIfAt(repo, commit, basePath);
             var before = string.IsNullOrEmpty(text) ? null : Source.ScoreOf(new SourceFile(basePath!, text), rules);
             changes.Add(new Change(path, now, before));
         }
         return changes;
     }
+
+    /// <summary>
+    /// The path to compare a file with at the base. A file moved out of an excluded folder was
+    /// never scored there, so it is new.
+    /// </summary>
+    private string? ComparedPath(string? basePath) =>
+        basePath is not null && Source.IsScored(basePath, rules) ? basePath : null;
 
     /// <summary>Every scored file as it is now, each parsed once for both the list and the codebase score.</summary>
     private List<SizedFile> ScoreAllNow() =>

@@ -72,6 +72,14 @@ describe("loadConfig", () => {
 		expect(load(JSON.stringify({ base: "origin/trunk" })).base).toBe("origin/trunk");
 	});
 
+	it("leaves out the files the exclude globs match, and nothing by default", () => {
+		const { files } = load(JSON.stringify({ exclude: ["src/legacy/**", "**/*.stories.tsx"] }));
+		const paths = ["src/legacy/old.ts", "src/ui/Button.stories.tsx", "src/ui/Button.tsx"];
+		expect(paths.filter((file) => isScored(path(file), files))).toEqual(["src/ui/Button.tsx"]);
+		expect(DEFAULT_CONFIG.files.exclude).toBeUndefined();
+		expect(load(JSON.stringify({ exclude: [] }))).toEqual(DEFAULT_CONFIG);
+	});
+
 	it("lets RATCHET_BASE win over the file's base", () => {
 		const config = JSON.stringify({ base: "origin/trunk" });
 		expect(load(config, { RATCHET_BASE: "v1.0" }).base).toBe("v1.0");
@@ -84,6 +92,12 @@ describe("loadConfig", () => {
 		["a bad pattern", JSON.stringify({ source: "(" }), /not a valid regular expression/],
 		["a threshold over 10", JSON.stringify({ threshold: 11 }), /threshold/],
 		["no roots", JSON.stringify({ roots: [] }), /roots/],
+		["an exclude that is not a list", JSON.stringify({ exclude: "src/**" }), /exclude/],
+		[
+			"an unsupported glob",
+			JSON.stringify({ exclude: ["src/*.{ts,tsx}"] }),
+			/only \*\*, \* and \?/,
+		],
 	])("rejects %s with a ConfigError that says what is wrong", (_, config, message) => {
 		expect(() => load(config)).toThrow(ConfigError);
 		expect(() => load(config)).toThrow(message);

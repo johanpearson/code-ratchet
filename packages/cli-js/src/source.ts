@@ -20,7 +20,12 @@ const DEPENDENCY = /(^|\/)node_modules\//;
 const matches = (pattern: RegExp, path: RepoPath) => pattern.test(path);
 
 export function isScored(path: RepoPath, rules: FileRules): boolean {
-	return matches(rules.source, path) && !DECLARATION.test(path) && !DEPENDENCY.test(path);
+	return (
+		matches(rules.source, path) &&
+		!DECLARATION.test(path) &&
+		!DEPENDENCY.test(path) &&
+		!rules.exclude?.test(path)
+	);
 }
 
 export function isTest(path: RepoPath, rules: FileRules): boolean {
