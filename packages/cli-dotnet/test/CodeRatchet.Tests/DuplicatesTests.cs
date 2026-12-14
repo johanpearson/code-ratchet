@@ -99,6 +99,51 @@ public class DuplicatesTests
         Assert.Empty(DuplicatesIn($"{first}\n{second}", close: false));
     }
 
+    private const string Retries = """
+        void Retries_until_it_succeeds()
+        {
+            var attempts = 0;
+            var policy = Policy.Retry(3);
+            var result = policy.Execute(() =>
+            {
+                attempts++;
+                if (attempts < 3) throw new InvalidOperationException("not yet");
+                return 42;
+            });
+            Assert.Equal(42, result);
+            Assert.Equal(3, attempts);
+            Assert.True(policy.Succeeded);
+            Assert.False(policy.Failed);
+        }
+        """;
+
+    /// <summary>The same test for an async policy: one argument more and one assertion more.</summary>
+    private static readonly string RetriesAsync = Retries
+        .Replace("Retries_until_it_succeeds", "Retries_async_until_it_succeeds")
+        .Replace("Policy.Retry(3)", "Policy.RetryAsync(3, TimeSpan.Zero)")
+        .Replace("            Assert.False(policy.Failed);", "            Assert.False(policy.Failed);\n            Assert.Equal(0, policy.Delays);");
+
+    [Fact]
+    public void FindsATestThatRepeatsAnotherWithSmallChanges()
+    {
+        var copy = Assert.Single(DuplicatesIn($"{Retries}\n{RetriesAsync}", close: false));
+        Assert.Equal((CopyKind.Near, "Retries_async_until_it_succeeds", "Retries_until_it_succeeds"), (copy.Kind, copy.Name, copy.OriginalName));
+    }
+
+    [Fact]
+    public void LooksForNearCopiesInTestsOnly()
+    {
+        Assert.DoesNotContain(DuplicatesIn($"{Retries}\n{RetriesAsync}", close: true), d => d.Kind == CopyKind.Near);
+    }
+
+    [Fact]
+    public void LeavesNearCopiesOfShortFunctionsOut()
+    {
+        // Without their assertions, both are 11 lines long.
+        static string Shorter(string test) => string.Join('\n', test.Split('\n').Where(line => !line.Contains("Assert.", StringComparison.Ordinal)));
+        Assert.DoesNotContain(DuplicatesIn($"{Shorter(Retries)}\n{Shorter(RetriesAsync)}", close: false), d => d.Kind == CopyKind.Near);
+    }
+
     [Fact]
     public void ReportsACopyInsideAnotherCopyOnce()
     {

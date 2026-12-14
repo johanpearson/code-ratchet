@@ -1,11 +1,11 @@
 // Copied functions, functions with the same outline, and copied blocks of statements within one
-// file, as the npm CLI finds them. A copy inside another copy, of any kind, is not reported again.
+// file, as the npm CLI finds them, and in test files functions that nearly repeat another. A copy inside another copy, of any kind, is not reported again.
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 
 namespace CodeRatchet.Analysis;
 
-internal enum CopyKind { Function, Block, Outline }
+internal enum CopyKind { Function, Block, Outline, Near }
 
 /// <summary>Code that repeats earlier code in the file with only names or values changed.</summary>
 internal sealed record Duplicate(CopyKind Kind, string Name, int Line, int Lines, int Nodes, string OriginalName, int OriginalLine);
@@ -32,7 +32,8 @@ internal static class Duplicates
         var blocks = CopiedBlocks.Find(root, close).Select(block => Block(root, block, found))
             .Where(block => block.Duplicate.Lines >= Limits.DuplicateBlockLines);
         var similar = close ? SimilarFunctions(found) : [];
-        var copies = CopiedFunctions(found).Concat(similar).Concat(blocks)
+        var near = close ? [] : NearCopies.Find(found).Select(copy => Function(CopyKind.Near, copy.Item, copy.Original, copy.Nodes));
+        var copies = CopiedFunctions(found).Concat(near).Concat(similar).Concat(blocks)
             .OrderBy(c => c.Start).ThenByDescending(c => c.End);
         var kept = new List<Located>();
         foreach (var copy in copies)
