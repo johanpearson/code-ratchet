@@ -30,8 +30,8 @@ const report: RatchetReport = {
 	],
 	below: [{ path, score: 9.6 }],
 	codebase: {
-		source: { files: 1, weighted: 9.6, mean: 9.6, atTen: 0 },
-		tests: { files: 0, weighted: 10, mean: 10, atTen: 0 },
+		source: { files: 1, weighted: 9.6, mean: 9.6, atTen: 0, suppressed: 0 },
+		tests: { files: 0, weighted: 10, mean: 10, atTen: 0, suppressed: 0 },
 	},
 };
 
@@ -52,7 +52,7 @@ describe("VS Code task", () => {
 
 describe("README", () => {
 	it("shows the same task as .vscode/tasks.json", () => {
-		const readme = readFileSync(join(import.meta.dirname, "../../../README.md"), "utf8");
+		const readme = readFileSync(join(import.meta.dirname, "../README.md"), "utf8");
 		const start = readme.indexOf('```json\n{\n  "version"');
 		const snippet = readme.slice(start + "```json\n".length, readme.indexOf("```", start + 3));
 		expect(JSON.parse(snippet)).toEqual(tasks);

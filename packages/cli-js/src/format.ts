@@ -48,10 +48,13 @@ export interface JsonFile {
 const out = (text: string): OutputLine => ({ stream: "stdout", text });
 const err = (text: string): OutputLine => ({ stream: "stderr", text });
 
+/** The findings that cost points; suppressed ones are only in the JSON and the codebase figures. */
+const scoredFindings = (problem: Problem) => problem.findings.filter((f) => !f.suppressed);
+
 function problemLines(problem: Problem): OutputLine[] {
 	return [
 		err(`\n${problem.path} ${problem.message}`),
-		...problem.findings.map((f) =>
+		...scoredFindings(problem).map((f) =>
 			err(`  ${problem.path}:${f.line}  ${f.rule}  ${f.message}  (−${f.penalty.toFixed(2)})`),
 		),
 	];
@@ -62,8 +65,9 @@ interface CodebaseFigures {
 	scores: CodebaseScores;
 }
 
-function describe({ files, weighted, mean, atTen }: CodebaseScore): string {
-	return `${weighted.toFixed(2)} weighted by lines, ${mean.toFixed(2)} mean, ${atTen} of ${files} files at 10`;
+function describe({ files, weighted, mean, atTen, suppressed }: CodebaseScore): string {
+	const accepted = suppressed > 0 ? ` (${suppressed} finding(s) suppressed)` : "";
+	return `${weighted.toFixed(2)} weighted by lines, ${mean.toFixed(2)} mean, ${atTen} of ${files} files at 10${accepted}`;
 }
 
 function codebaseLines({ label, scores }: CodebaseFigures): OutputLine[] {
@@ -130,7 +134,7 @@ function annotation(problem: Problem, finding: Finding): OutputLine {
 function githubLines(report: RatchetReport, options: FormatOptions): OutputLine[] {
 	const annotations = report.problems.flatMap((problem) => [
 		out(`::error file=${escapeProperty(problem.path)}::${escapeData(problem.message)}`),
-		...problem.findings.map((finding) => annotation(problem, finding)),
+		...scoredFindings(problem).map((finding) => annotation(problem, finding)),
 	]);
 	return [...annotations, ...textLines(report, options)];
 }

@@ -60,6 +60,29 @@ public class OutputTests
         Assert.DoesNotContain("codebaseAtBase", json, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void LeavesSuppressedFindingsOutOfTheFailureButInTheJsonAndTheCount()
+    {
+        var accepted = Finding with { Line = 2, Suppressed = true, Reason = "a lookup table" };
+        var report = Report with
+        {
+            Changes = [new("src/a,b.cs", new Scored(9.67, [accepted, Finding]), null)],
+            Problems = [Report.Problems[0] with { Findings = [accepted, Finding] }],
+            Codebase = Report.Codebase! with { Source = Report.Codebase.Source with { Suppressed = 3 } },
+        };
+        List<string> LinesOf(Format format) =>
+            [.. Output.Format(report, new CliOptions(false, format, false, [])).Select(line => line.Text)];
+        Assert.Single(LinesOf(Format.Text), line => line.Contains("nesting-depth", StringComparison.Ordinal));
+        Assert.Contains("Codebase source: 9.50 weighted by lines, 9.60 mean, 1 of 2 files at 10 (3 finding(s) suppressed)", LinesOf(Format.Text));
+        Assert.Single(LinesOf(Format.Github), line => line.Contains("line=", StringComparison.Ordinal));
+        var json = Assert.Single(LinesOf(Format.Json));
+        Assert.Contains("\"suppressed\": true,", json, StringComparison.Ordinal);
+        Assert.Contains("\"reason\": \"a lookup table\"", json, StringComparison.Ordinal);
+        // The scored finding has neither property, rather than nulls.
+        Assert.Equal(2, json.Split("\"reason\"").Length);
+        Assert.DoesNotContain("\"suppressed\": null", json, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData(10, "10")]
     [InlineData(9.996, "9.99")]

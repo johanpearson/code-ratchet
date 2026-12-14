@@ -10,8 +10,8 @@ const finding = {
 	penalty: 0.4,
 };
 const codebase = {
-	source: { files: 2, weighted: 9.5, mean: 9.6, atTen: 1 },
-	tests: { files: 1, weighted: 10, mean: 10, atTen: 1 },
+	source: { files: 2, weighted: 9.5, mean: 9.6, atTen: 1, suppressed: 0 },
+	tests: { files: 1, weighted: 10, mean: 10, atTen: 1, suppressed: 0 },
 };
 const path = (value: string) => value as RepoPath;
 
@@ -96,5 +96,34 @@ describe("github format", () => {
 			"::error file=src/a%2Cb.ts,line=7,title=nesting-depth (−0.40)::f: nested 4 deep (limit 3)",
 		]);
 		expect(lines.at(-1)).toMatch(/^\nCode ratchet: 1 file\(s\) failed/);
+	});
+});
+
+describe("suppressed findings", () => {
+	const accepted = { ...finding, line: 2, suppressed: true as const, reason: "a lookup table" };
+	const withSuppressed: RatchetReport = {
+		...report,
+		problems: report.problems.map((p) => ({ ...p, findings: [accepted, finding] })),
+		codebase: { ...codebase, source: { ...codebase.source, suppressed: 3 } },
+	};
+
+	it("are left out of the failure's lines and annotations, and counted in the figures", () => {
+		const text = texts(formatReport(withSuppressed, { format: "text", list: false }));
+		expect(text.filter((line) => line.includes("nesting-depth"))).toHaveLength(1);
+		expect(text).toContain(
+			"Codebase source: 9.50 weighted by lines, 9.60 mean, 1 of 2 files at 10 (3 finding(s) suppressed)",
+		);
+		const github = texts(formatReport(withSuppressed, { format: "github", list: false }));
+		expect(github.filter((line) => line.startsWith("::error") && line.includes("line="))).toEqual([
+			"::error file=src/a%2Cb.ts,line=7,title=nesting-depth (−0.40)::f: nested 4 deep (limit 3)",
+		]);
+	});
+
+	it("stay in the JSON with their reason", () => {
+		const json = toJson({
+			...withSuppressed,
+			changes: [{ path: path("src/a.ts"), now: { score: 9.6, findings: [accepted, finding] } }],
+		});
+		expect(json.files[0]?.findings[0]).toEqual(accepted);
 	});
 });

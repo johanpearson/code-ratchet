@@ -4,9 +4,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
 	type CodebaseScores,
-	lineCount,
 	type SizedFile,
 	scoreCodebase,
+	sized,
 	summarizeCodebase,
 } from "./codebase.ts";
 import type { FileRules, RatchetConfig } from "./config.ts";
@@ -84,7 +84,7 @@ function changesSince(scope: Scope, base: Revision): Change[] {
 	return files.flatMap((file) => {
 		const now = scoreNow(scope, file.path);
 		if (!now) return [];
-		const { basePath } = file;
+		const basePath = comparedPath(file.basePath, rules);
 		const text = basePath === undefined ? undefined : atBase.get(basePath);
 		// An empty file at the base still has a score; only a missing one is new.
 		const before =
@@ -109,11 +109,19 @@ function givenFiles(scope: Scope, base: Revision, paths: RepoPath[]): Change[] {
 			const now = scoreNow(scope, path);
 			if (!now) return [];
 			const file = changed.get(path);
-			const basePath = file ? file.basePath : path;
+			const basePath = comparedPath(file ? file.basePath : path, scope.rules);
 			const text = basePath && readIfAt(scope.repo, base, basePath);
 			const before = text ? scoreSource({ path: basePath, text }, scope.rules) : undefined;
 			return [{ path, now, ...(before ? { base: before } : {}) }];
 		});
+}
+
+/**
+ * The path to compare a file with at the base. A file moved out of an excluded folder was never
+ * scored there, so it is new.
+ */
+function comparedPath(basePath: RepoPath | undefined, rules: FileRules): RepoPath | undefined {
+	return basePath && isScored(basePath, rules) ? basePath : undefined;
 }
 
 function scoredPaths({ repo, rules }: Scope): RepoPath[] {
@@ -125,9 +133,7 @@ function scoreAllNow(scope: Scope): SizedFile[] {
 	return scoredPaths(scope).flatMap((path) => {
 		const text = readNow(scope, path);
 		const scored = text === undefined ? undefined : scoreSource({ path, text }, scope.rules);
-		return scored && text !== undefined
-			? [{ path, score: scored.score, lines: lineCount(text) }]
-			: [];
+		return scored && text !== undefined ? [sized(path, text, scored)] : [];
 	});
 }
 

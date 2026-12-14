@@ -5,6 +5,9 @@ export interface Finding {
 	line: number;
 	message: string;
 	penalty: number;
+	/** Accepted with a `code-ratchet-ignore` comment: shown, but it costs nothing. */
+	suppressed?: boolean;
+	reason?: string;
 }
 
 export interface FileResult {

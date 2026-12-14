@@ -7,6 +7,7 @@ import { findDuplicates } from "./file-duplicates.ts";
 import { measureFunction } from "./function-measure.ts";
 import { functionName } from "./function-names.ts";
 import type { FileMetrics, Found, LineOf } from "./metrics.ts";
+import { readSuppressions } from "./suppress.ts";
 
 export type { AssertionBlock } from "./assertions.ts";
 export type { Node } from "./ast.ts";
@@ -35,6 +36,13 @@ export function analyse(
 	const lineOf = lineIndex(source);
 	const found = findFunctions(program, lineOf);
 	const text = source.endsWith("\n") ? source.slice(0, -1) : source;
+	const suppressions = readSuppressions(
+		result.comments.map((c) => ({ text: c.value, line: lineOf(c.start), endLine: lineOf(c.end) })),
+		{
+			lines: source.split("\n"),
+			functions: found.map(({ metrics: fn }) => ({ line: fn.line, end: fn.line + fn.span - 1 })),
+		},
+	);
 	return {
 		lines: text === "" ? 0 : text.split("\n").length,
 		functions: found.map((fn) => ({ ...fn.metrics, callers: callersOf(fn, found) })),
@@ -42,6 +50,7 @@ export function analyse(
 		cohesion: cohesion(program),
 		duplicates: findDuplicates({ program, found, lineOf, close: closeDuplicates }),
 		assertionBlocks: findAssertionBlocks(program, lineOf),
+		...(suppressions ? { suppressions } : {}),
 	};
 }
 

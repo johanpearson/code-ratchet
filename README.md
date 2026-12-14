@@ -2,35 +2,42 @@
 
 [![code-ratchet](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fjohanpearson%2Fcode-ratchet%2Fbadges%2Fcode-ratchet.json)](https://github.com/johanpearson/code-ratchet)
 
-`code-ratchet` scores each JavaScript and TypeScript file in a git repo from 1 to 10. A file with no findings scores 10. In CI, it fails when a change makes a file score lower than it did on `main`, or adds a file that scores below 10.
+`code-ratchet` scores each file in a git repo from 1 to 10. A file with no findings scores 10. In CI, it fails when a change makes a file score lower than it did on `main`, or adds a file that scores below 10.
 
 You don't keep a baseline file: each change is compared with the commit where its branch left `main`. So scores can only go up, and you can fix the files below 10 one at a time.
 
-On a pull request, `--format github` puts each finding on the diff, at its line:
+On a pull request, each finding is shown on the diff, at its line:
 
 ![A GitHub pull request's Files changed tab: a check failure annotation on line 20 of src/badge.ts reads "nesting-depth (−0.40): colourFor: nested 4 deep (limit 3)", above four nested if statements](docs/images/github-annotation.png)
 
-The [VS Code extension](#in-vs-code) shows the same findings while you edit, at their lines, with the file's score in the status bar.
+In VS Code, the extension shows the same findings while you edit, with the file's and the codebase's scores:
 
-![VS Code with the code-ratchet extension: the Overview shows the codebase score, 9.72, in a red ring, 0.06 below main, with its trend and how the files score; the Files list shows a file that got worse; a function's nesting finding shows in a hover; and the status bar shows the codebase score and the file's score, 9.7, down from 10 on main](docs/images/vscode.png)
+![VS Code with the code-ratchet extension on a C# project: the Overview shows the codebase score, 9.68, in a red ring, 0.06 below main, with its trend and how the files score; the Files list shows Invoice.cs, which got worse, with its two findings; a hover on the Total method shows them; and the status bar shows the file's score, 9.67, down from 10 on main](docs/images/vscode-csharp.png)
 
-## Install
+## Get it
 
-```sh
-npm install --save-dev --save-exact code-ratchet
-```
+| For | Install | Read |
+|---|---|---|
+| JavaScript and TypeScript | `npm install --save-dev --save-exact code-ratchet` | [the npm package](packages/cli-js/README.md) |
+| C# | `dotnet tool install code-ratchet` | [the .NET tool](packages/cli-dotnet/README.md) |
+| VS Code | `code-ratchet.vsix` from a [release](https://github.com/johanpearson/code-ratchet/releases) | [the extension](packages/vscode/README.md) |
 
-Pin the exact version, because a new version can change scores.
+The npm package and the .NET tool take the same options, read the same config file, exit with the same codes and print the same JSON. One release versions all three together. Pin the exact version, because a new version can change scores.
 
 ## Use
 
 ```sh
-npx code-ratchet                   # check the files changed since the branch left origin/main
-npx code-ratchet --list            # also list every file below 10, worst first
-npx code-ratchet --format json     # the same results as JSON, for other tools
-npx code-ratchet --format github   # GitHub Actions annotations on the pull request diff
-npx code-ratchet --file src/a.ts   # score just these files against the base, changed or not
+npx code-ratchet                   # or: dotnet code-ratchet
 ```
+
+| Option | What it does |
+|---|---|
+| none | Check the files changed since the branch left `origin/main` |
+| `--list` | Also list every file below 10, worst first, and the codebase figures at the base |
+| `--format json` | The same results as JSON, for other tools |
+| `--format github` | GitHub Actions annotations on the pull request diff |
+| `--format badge` | A [shields.io endpoint badge](https://shields.io/badges/endpoint-badge) for the codebase score |
+| `--file <path>` | Score just these files against the base, changed or not |
 
 A failing file is reported with each finding's line and rule:
 
@@ -39,22 +46,21 @@ src/engine.ts scores 8.4, down from 8.7 on main
   src/engine.ts:595  cognitive-complexity  decideApproval: cognitive complexity 46 (limit 15)  (−2.05)
 ```
 
-The JSON output follows [`schema/output.schema.json`](schema/output.schema.json), which ships in the package. A change that could break a reader bumps its `schemaVersion`.
-
 It exits with:
 - **0** when no file got worse
 - **1** when a file got worse, or a new file is below 10
 - **2** when it can't run: an unknown option, a missing base ref, or an invalid config file
 
-The findings cover long or complex functions, deep nesting, long parameter lists, large files, duplicated code, and long or repeated runs of assertions in tests.
+It also prints the codebase score: the source files' scores weighted by lines, and the tests' apart. It is for watching progress; the check is per file.
 
-### Configure
+## Configure
 
 Every setting is optional. Put the ones you want to change in a `code-ratchet.config.json` file at the repo root:
 
 ```json
 {
-  "roots": ["src", "scripts"],
+  "roots": ["src"],
+  "exclude": ["src/legacy/**", "**/Migrations/**"],
   "threshold": 10,
   "base": "origin/main"
 }
@@ -63,107 +69,93 @@ Every setting is optional. Put the ones you want to change in a `code-ratchet.co
 | Setting | Default |
 |---|---|
 | `roots`: folders to score | the whole repo (the files git tracks) |
-| `source`: a regular expression for the files to score | `.ts .tsx .mts .cts .js .jsx .mjs .cjs`; `.d.ts` files are never scored |
-| `test`: a regular expression for the files that count as tests | `test/`, `tests/`, `e2e/`, `__tests__/`, `*.test.*`, `*.spec.*` |
+| `source`: a regular expression for the files to score | the language's files: [npm](packages/cli-js/README.md#configure), [.NET](packages/cli-dotnet/README.md#configure) |
+| `test`: a regular expression for the files that count as tests | the language's test folders and names |
+| `exclude`: glob patterns for files to leave out | none |
 | `threshold`: the score a new file must reach | `10` |
 | `base`: the ref to compare with (`RATCHET_BASE` overrides it) | `origin/main` |
 
-Files with an `@generated` comment in their first five lines are skipped.
+Files that git ignores, installed packages and generated files are never scored.
 
-### In CI
+### Leave files out
 
-The check needs `main`'s history, so check out with `fetch-depth: 0`. Install your dependencies first, so `npx` runs the version pinned in your `package.json`:
+`exclude` takes glob patterns, matched against paths from the repo root. An excluded file is not scored anywhere: not in CI, not in `--list` or the codebase score, and not in the editor.
+
+| Pattern | Matches |
+|---|---|
+| `**` | any number of folders, as a whole path segment |
+| `*` | any characters except `/` |
+| `?` | one character except `/` |
+
+A pattern matches a whole path, or a folder and everything in it, so `src/legacy`, `src/legacy/` and `src/legacy/**` mean the same, and a leading `./` is the repo root. Patterns are case-sensitive.
+
+A file moved out of an excluded folder counts as new, so it must reach the threshold. `[…]`, `{…}` and `!` are not supported, and a config that uses them fails with exit code 2.
+
+### Accept a finding
+
+When a finding is right but you accept it, say so in the code, with a reason. Put the comment right above the function: only blank lines, other comments, attributes and decorators may come between. A doc comment (`///` or `/** … */`) works too.
+
+```ts
+// code-ratchet-ignore long-function: a lookup table generated from the spec, see #123
+export function mapAll(...) { ... }
+```
+
+```csharp
+// code-ratchet-ignore too-many-parameters: DI constructor
+public CartService(...)
+```
+
+The comment covers that function's own findings, not those of functions nested in it, such as the tests inside a `describe` callback. A comment can name several rules: `code-ratchet-ignore nesting-depth, nested-blocks: why`.
+
+To accept a rule for the whole file, use `code-ratchet-ignore-file`, best at the top of the file. Rules about the whole file (`long-file`, `function-count`, `file-complexity`, `hub-file`, `unrelated-groups`, `string-parameters` and `primitive-parameters`) can only be accepted this way.
+
+A suppressed finding costs no points, but it doesn't disappear: it stays in the JSON output with `"suppressed": true` and its reason, the editor shows it as a hint, and the codebase figures count it, as in `(4 finding(s) suppressed)`. A comment without a rule id or a reason, with a rule id that doesn't exist, naming a rule about the whole file without `-file`, or with no function right below it is itself an `invalid-suppression` finding.
+
+### Rules
+
+These are the rule ids, for `code-ratchet-ignore` and in the output. Each finding's message gives the limit it passed.
+
+| Rule | Finds |
+|---|---|
+| `long-function` | a function with too many lines |
+| `cognitive-complexity` | a function that is hard to follow: branches, weighted by how deep they are |
+| `cyclomatic-complexity` | a function with too many paths through it |
+| `nesting-depth` | control structures nested too deep |
+| `nested-blocks` | several separate blocks in one function that each nest deeply |
+| `too-many-parameters` | a function with too many parameters |
+| `compound-condition` | a condition with too many `&&`, `\|\|` or `??` |
+| `string-parameters` | a file whose functions mostly take strings |
+| `primitive-parameters` | a file whose functions mostly take built-in types instead of its own |
+| `duplicate-code` | a function or block that repeats another with only names or values changed |
+| `long-file` | a file with too many lines |
+| `function-count` | a file with too many functions |
+| `file-complexity` | a file with many branches spread over its functions |
+| `hub-function` | a long, complex, deeply nested function that other functions depend on |
+| `hub-file` | a large file built around a hub function |
+| `unrelated-groups` | a file or class whose functions fall into unrelated groups |
+| `long-assertion-run` | in tests, a long run of assertions in a row |
+| `repeated-assertions` | in tests, a run of assertions that repeats another with only values changed |
+| `invalid-suppression` | a `code-ratchet-ignore` comment that can't be used |
+
+Limits are tuned per language, so the same rule may allow a longer C# method than a JavaScript function.
+
+## In CI
+
+The check needs `main`'s history, so check out with `fetch-depth: 0`. Then, on GitHub Actions:
 
 ```yaml
 - uses: actions/checkout@v7
   with:
     fetch-depth: 0
-- uses: actions/setup-node@v7
-  with:
-    node-version: 24
-- run: npm ci
-- run: npx code-ratchet --format github
+- run: npm ci && npx code-ratchet --format github          # or, for C#:
+- run: dotnet tool restore && dotnet code-ratchet --format github
 ```
 
-### Badge
+Each package's README has the full job, and a job that publishes the codebase score as a badge.
 
-`--format badge` prints a [shields.io endpoint badge](https://shields.io/badges/endpoint-badge) for the codebase score: the source files' score, weighted by lines. Publish it from CI on each push to `main`. This job keeps it in a `badges` branch that holds just that file:
+## JSON output
 
-```yaml
-badge:
-  if: github.ref == 'refs/heads/main'
-  runs-on: ubuntu-latest
-  permissions:
-    contents: write
-  steps:
-    - uses: actions/checkout@v7
-      with:
-        fetch-depth: 0
-    - uses: actions/setup-node@v7
-      with:
-        node-version: 24
-    - run: npm ci
-    - run: npx code-ratchet --format badge > "$RUNNER_TEMP/code-ratchet.json"
-    - run: |
-        git switch --orphan badges
-        cp "$RUNNER_TEMP/code-ratchet.json" .
-        git add code-ratchet.json
-        git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Update badge"
-        git push --force origin badges
-```
-
-Then add the badge to your README, with your own owner and repo:
-
-```markdown
-![code-ratchet](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/OWNER/REPO/badges/code-ratchet.json)
-```
-
-The badge is green from 9.5, yellow-green from 9, yellow from 8, orange from 7, and red below that. It shows `10` only when every source file scores 10.
-
-### As a library
-
-```ts
-import { DEFAULT_CONFIG, scoreSource, type RepoPath } from "code-ratchet";
-
-const result = scoreSource({ path: "src/a.ts" as RepoPath, text }, DEFAULT_CONFIG.files);
-// { score: 9.6, findings: [{ rule, line, message, penalty }] }
-```
-
-### In VS Code
-
-The [code-ratchet extension](packages/vscode/README.md) scores each file when you open it and when it changes on disk. It shows findings at their lines, and the file's and the codebase's scores in the status bar. Its sidebar shows the codebase score against `main` with its trend, and the files that got worse, improved, or are below 10, each with its findings. Files that got worse or improved are marked in the Explorer. Download `code-ratchet.vsix` from a [release](https://github.com/johanpearson/code-ratchet/releases) and install it with **Extensions → … → Install from VSIX…**. It runs the project's own installed `code-ratchet`.
-
-Without the extension, a task can put all findings in the Problems panel. Add this task to `.vscode/tasks.json`, then run it with **Terminal → Run Task… → code-ratchet**.
-
-```json
-{
-  "version": "2.0.0",
-  "tasks": [
-    {
-      "label": "code-ratchet",
-      "type": "shell",
-      "command": "npx code-ratchet --list",
-      "group": "test",
-      "presentation": { "reveal": "silent", "clear": true },
-      "problemMatcher": {
-        "owner": "code-ratchet",
-        "source": "code-ratchet",
-        "severity": "warning",
-        "fileLocation": ["relative", "${workspaceFolder}"],
-        "pattern": {
-          "regexp": "^\\s+(\\S.*?):(\\d+)\\s{2}([a-z-]+)\\s{2}(.*)$",
-          "file": 1,
-          "line": 2,
-          "code": 3,
-          "message": 4
-        }
-      }
-    }
-  ]
-}
-```
-
-It shows the findings in files that got worse, or in new files below 10. The workspace folder must be the repo root.
+`--format json` prints what [`schema/output.schema.json`](schema/output.schema.json) describes, whatever the language. It ships in both packages. A change that could break a reader bumps its `schemaVersion`.
 
 ## Contributing
 

@@ -8,6 +8,8 @@ internal sealed record FunctionMetrics
 {
     public required string Name { get; init; }
     public required int Line { get; init; }
+    /// <summary>The last line it spans, where a `code-ratchet-ignore` comment above it stops.</summary>
+    public int EndLine { get; init; }
     /// <summary>
     /// Code lines of the function, minus those of functions nested inside it. Unlike the npm CLI,
     /// which counts every line it spans, blank lines and comment-only lines are left out: C# puts
@@ -59,4 +61,6 @@ internal sealed record FileMetrics
     public IReadOnlyList<Duplicate> Duplicates { get; init; } = [];
     /// <summary>Runs of consecutive assertion statements.</summary>
     public IReadOnlyList<AssertionBlock> AssertionBlocks { get; init; } = [];
+    /// <summary>The file's `code-ratchet-ignore` comments (Suppressions); null when it has none.</summary>
+    public SuppressionComments? Suppressions { get; init; }
 }

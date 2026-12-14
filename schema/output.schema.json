@@ -89,9 +89,19 @@
 				"penalty": {
 					"type": "number",
 					"exclusiveMinimum": 0,
-					"description": "How much it takes off the file's score."
+					"description": "How much it takes off the file's score; a suppressed finding takes nothing off, and this is what it would cost."
+				},
+				"suppressed": {
+					"const": true,
+					"description": "Accepted with a code-ratchet-ignore comment in the code: reported, but not scored. Absent for a finding that is scored."
+				},
+				"reason": {
+					"type": "string",
+					"minLength": 1,
+					"description": "Why it was accepted, from the comment. Present with suppressed."
 				}
-			}
+			},
+			"dependentRequired": { "suppressed": ["reason"] }
 		},
 		"codebaseScores": {
 			"type": "object",
@@ -108,7 +118,12 @@
 				"files": { "type": "integer", "minimum": 0 },
 				"weighted": { "$ref": "#/$defs/score", "description": "The mean score weighted by lines." },
 				"mean": { "$ref": "#/$defs/score" },
-				"atTen": { "type": "integer", "minimum": 0, "description": "How many files score 10." }
+				"atTen": { "type": "integer", "minimum": 0, "description": "How many files score 10." },
+				"suppressed": {
+					"type": "integer",
+					"minimum": 0,
+					"description": "How many findings in these files are suppressed with a code-ratchet-ignore comment."
+				}
 			}
 		}
 	}

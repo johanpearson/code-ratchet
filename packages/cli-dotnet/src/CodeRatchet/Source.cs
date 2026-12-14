@@ -20,7 +20,10 @@ internal static partial class Source
     private static partial Regex Dependency();
 
     public static bool IsScored(string path, FileRules rules) =>
-        rules.Source.IsMatch(path) && !GeneratedName().IsMatch(path) && !Dependency().IsMatch(path);
+        rules.Source.IsMatch(path)
+        && !GeneratedName().IsMatch(path)
+        && !Dependency().IsMatch(path)
+        && rules.Exclude?.IsMatch(path) != true;
 
     public static bool IsTest(string path, FileRules rules) => rules.Test.IsMatch(path);
 

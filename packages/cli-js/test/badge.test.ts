@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { badgeFor } from "../src/badge.ts";
 
-const source = (weighted: number) => ({ files: 3, weighted, mean: weighted, atTen: 1 });
+const source = (weighted: number) => ({
+	files: 3,
+	weighted,
+	mean: weighted,
+	atTen: 1,
+	suppressed: 0,
+});
 
 describe("badgeFor", () => {
 	it.each([

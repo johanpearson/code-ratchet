@@ -1,13 +1,16 @@
 // What a project tells code-ratchet: which folders to score, which files are source and which are
-// tests, the score a new file must reach, and the ref to compare with. The file and its meaning are
+// tests, which to leave out, the score a new file must reach, and the ref to compare with. The file and its meaning are
 // the npm CLI's; only the default patterns are C#'s.
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
 namespace CodeRatchet;
 
-/// <summary>Which files are scored, and which of those are tests. Paths are relative to the repo root.</summary>
-internal sealed record FileRules(Regex Source, Regex Test);
+/// <summary>
+/// Which files are scored, and which of those are tests. Paths are relative to the repo root.
+/// Exclude is the `exclude` globs (Glob), null when there are none.
+/// </summary>
+internal sealed record FileRules(Regex Source, Regex Test, Regex? Exclude = null);
 
 internal sealed record RatchetConfig(IReadOnlyList<string> Roots, FileRules Files, double Threshold, string Base);
 
@@ -29,7 +32,7 @@ internal static class Config
         Threshold: 10,
         Base: "origin/main");
 
-    private static readonly HashSet<string> Known = ["roots", "source", "test", "threshold", "base"];
+    private static readonly HashSet<string> Known = ["roots", "source", "test", "exclude", "threshold", "base"];
 
     /// <summary>Reads the config file at the repo root, if there is one. RATCHET_BASE wins over its base.</summary>
     public static RatchetConfig Load(string root, string? ratchetBase)
@@ -78,7 +81,8 @@ internal static class Config
             Roots: Setting(json, "roots", problems, ReadRoots) ?? Default.Roots,
             Files: new FileRules(
                 Setting(json, "source", problems, ReadPattern) ?? Default.Files.Source,
-                Setting(json, "test", problems, ReadPattern) ?? Default.Files.Test),
+                Setting(json, "test", problems, ReadPattern) ?? Default.Files.Test,
+                Setting(json, "exclude", problems, ReadExclude)),
             Threshold: Setting<double?>(json, "threshold", problems, ReadThreshold) ?? Default.Threshold,
             Base: Setting(json, "base", problems, ReadBase) ?? Default.Base);
     }
@@ -114,6 +118,18 @@ internal static class Config
         {
             return (null, $"not a valid regular expression: {pattern}");
         }
+    }
+
+    private static (Regex?, string?) ReadExclude(JsonElement value)
+    {
+        if (value.ValueKind != JsonValueKind.Array || value.EnumerateArray().Any(item => item.ValueKind != JsonValueKind.String))
+        {
+            return (null, "expected an array of glob patterns");
+        }
+        var patterns = value.EnumerateArray().Select(item => item.GetString()!).ToList();
+        if (patterns.Count == 0) return (null, null);
+        var compiled = Glob.Compile(patterns);
+        return (compiled.Matcher, compiled.Problems.Count == 0 ? null : string.Join("; ", compiled.Problems));
     }
 
     private static (double?, string?) ReadThreshold(JsonElement value) =>

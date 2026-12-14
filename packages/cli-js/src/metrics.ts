@@ -2,6 +2,7 @@
 import type { AssertionBlock } from "./assertions.ts";
 import type { Node } from "./ast.ts";
 import type { ConditionInfo } from "./complexity.ts";
+import type { Suppressions } from "./suppress.ts";
 
 /** Converts a character offset in the source to a 1-based line number. */
 export type LineOf = (offset: number) => number;
@@ -66,6 +67,8 @@ export interface FileMetrics {
 	duplicates: Duplicate[];
 	/** Runs of consecutive `expect(...)` statements. */
 	assertionBlocks: AssertionBlock[];
+	/** The file's `code-ratchet-ignore` comments (suppress.ts); absent when it has none. */
+	suppressions?: Suppressions;
 }
 
 /** A function found in the file, before callers are counted across the file. */

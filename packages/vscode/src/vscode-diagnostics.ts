@@ -6,6 +6,7 @@ import type { FileResult } from "./output.ts";
 const SEVERITY = {
 	warning: vscode.DiagnosticSeverity.Warning,
 	information: vscode.DiagnosticSeverity.Information,
+	hint: vscode.DiagnosticSeverity.Hint,
 } as const;
 
 export function toDiagnostics(

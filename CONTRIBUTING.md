@@ -11,9 +11,20 @@ The repo is a pnpm workspace:
 - `packages/cli-dotnet`: the `code-ratchet` .NET tool, which scores C#. Same options, config file, exit codes and JSON as the npm package.
 - `packages/vscode`: the VS Code extension. It reads the CLI's JSON output and imports nothing from it.
 - `packages/conformance`: black-box tests that any code-ratchet CLI must pass, whatever language it scores. They make small git repos and check the exit codes, the JSON output against the schema, and how the ratchet compares files with the base.
-- `schema/output.schema.json`: the JSON output's contract, shared by all of them. It is copied into the npm package when it is packed, along with the root README.
+- `schema/output.schema.json`: the JSON output's contract, shared by all of them. It is copied into the npm package when it is packed, and packed into the .NET tool.
 
 One release versions both CLIs and the extension together.
+
+## READMEs
+
+Each package ships its own README, and the root README is the repository's front page:
+
+- `README.md`: what code-ratchet is, for any language, and the reference shared by both CLIs: options, exit codes, the config file, `exclude`, `code-ratchet-ignore` and the rule ids.
+- `packages/cli-js/README.md`: the npm package's page on npmjs.com.
+- `packages/cli-dotnet/README.md`: the .NET tool's page on nuget.org.
+- `packages/vscode/README.md`: the extension's README, in the `.vsix`.
+
+A package README is read on its registry, where links relative to the repo don't work: link to GitHub and show pictures from `raw.githubusercontent.com` with full URLs. Keep each one about its package, and link to the root README for what they share.
 
 ## Conformance tests
 
@@ -22,7 +33,7 @@ One release versions both CLIs and the extension together.
 ```sh
 cd packages/cli-dotnet
 dotnet pack src/CodeRatchet -c Release -o /tmp/nupkg
-dotnet tool install code-ratchet --version 0.4.0 --tool-path /tmp/tools --add-source /tmp/nupkg
+dotnet tool install code-ratchet --version "$(dotnet msbuild src/CodeRatchet -getProperty:Version)" --tool-path /tmp/tools --add-source /tmp/nupkg
 CONFORMANCE_CLI=/tmp/tools/code-ratchet CONFORMANCE_LANGUAGE=csharp pnpm --filter code-ratchet-conformance test
 ```
 
@@ -57,7 +68,7 @@ A change to a rule or a limit changes scores in every project that upgrades. Use
 
 ## Screenshots
 
-`docs/images/vscode.png` is taken by a script. On Windows, run `pnpm build`, then `pnpm --filter code-ratchet-vscode screenshot`. It opens VS Code on a small demo repo, edits a file a few times so the Overview has a trend, arranges the window and saves the picture. It takes about half a minute. Other windows may cover it, but don't move or resize it. Retake it when the extension's look changes.
+`docs/images/vscode.png` and `docs/images/vscode-csharp.png` are taken by a script. On Windows, run `pnpm build`, then `pnpm --filter code-ratchet-vscode screenshot` for the TypeScript picture, or `pnpm --filter code-ratchet-vscode screenshot csharp` for the C# one, which also needs the .NET 10 SDK: it packs the .NET tool from this checkout and installs it in the demo repo. The script opens VS Code on a small demo repo (`packages/vscode/test/e2e/demo-*.ts`), edits a file a few times so the Overview has a trend, arranges the window and saves the picture. It takes about a minute. Other windows may cover it, but don't move or resize it. Retake them when the extension's look changes.
 
 ## Releasing
 
