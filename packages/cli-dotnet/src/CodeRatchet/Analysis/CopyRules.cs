@@ -36,6 +36,7 @@ internal static class CopyRules
         {
             CopyKind.Outline => $"{copy.Name} has the same outline and size as {at}",
             CopyKind.Function => $"{copy.Name} repeats {at} with only names or values changed",
+            CopyKind.Near => $"{copy.Name} repeats {at} with small changes",
             _ => $"{copy.Name}: {copy.Lines} line(s) repeat code in {at} with only names or values changed",
         };
     }
