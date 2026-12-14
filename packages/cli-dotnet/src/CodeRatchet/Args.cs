@@ -2,7 +2,7 @@
 // silently change what CI checks. The options and usage match the npm CLI's.
 namespace CodeRatchet;
 
-internal enum Format { Text, Json, Github, Badge }
+internal enum Format { Text, Json, Github }
 
 internal sealed record CliOptions(bool List, Format Format, bool Help, IReadOnlyList<string> Files);
 
@@ -12,11 +12,10 @@ internal sealed class UsageException(string message) : Exception(message);
 internal static class Args
 {
     public const string Usage = """
-        Usage: code-ratchet [--list] [--format text|json|github|badge] [--file <path>]...
+        Usage: code-ratchet [--list] [--format text|json|github] [--file <path>]...
 
           --list            also list every file below the threshold, worst first
-          --format <name>   text (default), json, github (annotations for GitHub Actions), or badge
-                            (shields.io endpoint JSON for the codebase score)
+          --format <name>   text (default), json, or github (annotations for GitHub Actions)
           --file <path>     score only this file against the base, changed or not; repeatable
           --help            show this message
 
@@ -29,7 +28,6 @@ internal static class Args
         ["text"] = Format.Text,
         ["json"] = Format.Json,
         ["github"] = Format.Github,
-        ["badge"] = Format.Badge,
     };
 
     public static CliOptions Parse(IReadOnlyList<string> argv)
@@ -64,18 +62,11 @@ internal static class Args
                         : $"Unexpected argument '{name}'");
             }
         }
-        return new CliOptions(list, FormatNamed(format ?? "text", files), help, files);
+        return new CliOptions(list, FormatNamed(format ?? "text"), help, files);
     }
 
-    private static Format FormatNamed(string name, List<string> files)
-    {
-        if (!Formats.TryGetValue(name, out var format)) throw new UsageException($"Unknown format: {name}");
-        if (format == Format.Badge && files.Count > 0)
-        {
-            throw new UsageException("--format badge scores the whole codebase, so it can't take --file.");
-        }
-        return format;
-    }
+    private static Format FormatNamed(string name) =>
+        Formats.TryGetValue(name, out var format) ? format : throw new UsageException($"Unknown format: {name}");
 
     /// <summary>`--name=value` as the name and the value; otherwise the argument and null.</summary>
     private static (string Name, string? Inline) Split(string arg)

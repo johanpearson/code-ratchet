@@ -1,6 +1,6 @@
 // Turns a report into output, line for line as the npm CLI does. Text is for people, JSON for other
-// tools (schema/output.schema.json), GitHub annotations put each finding on the pull request diff,
-// and the badge is shields.io's endpoint JSON. Problems go to stderr in text mode.
+// tools (schema/output.schema.json), and GitHub annotations put each finding on the pull request
+// diff. Problems go to stderr in text mode.
 using System.Globalization;
 using System.Text.Encodings.Web;
 using System.Text.Json;
@@ -41,7 +41,6 @@ internal static class Output
     {
         CodeRatchet.Format.Json => [Out(ToJson(JsonFor(report)))],
         CodeRatchet.Format.Github => [.. Annotations(report), .. TextLines(report, options.List)],
-        CodeRatchet.Format.Badge => [Out(ToJson(Badge.For(BadgeSource(report))))],
         _ => TextLines(report, options.List),
     };
 
@@ -119,7 +118,4 @@ internal static class Output
                 $"::error file={EscapeProperty(problem.Path)},line={f.Line},title={EscapeProperty($"{f.Rule} (−{Fixed(f.Penalty, 2)})")}::{EscapeData(f.Message)}")),
         ]);
 
-    // Args refuses `--format badge` with `--file`, the one way to get a report without figures.
-    private static CodebaseScore BadgeSource(RatchetReport report) =>
-        report.Codebase?.Source ?? throw new InvalidOperationException("The badge needs the codebase figures.");
 }

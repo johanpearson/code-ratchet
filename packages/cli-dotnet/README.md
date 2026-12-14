@@ -90,8 +90,6 @@ The check needs `main`'s history, so check out with `fetch-depth: 0`:
 - run: dotnet code-ratchet --format github
 ```
 
-`--format badge` prints a shields.io badge for the codebase score; the [repository](https://github.com/johanpearson/code-ratchet/blob/main/packages/cli-js/README.md#badge) has a job that publishes it.
-
 ## In VS Code
 
 The [code-ratchet extension](https://github.com/johanpearson/code-ratchet/blob/main/packages/vscode/README.md) shows the findings while you edit, as in the picture above. It runs the tool from the repo's tool manifest, so it scores with the same version and config as CI.

@@ -26,7 +26,7 @@ public class ArgsTests
     [InlineData("--format")]
     [InlineData("--list=yes")]
     [InlineData("stray")]
-    [InlineData("--format", "badge", "--file", "a.cs")]
+    [InlineData("--format", "badge")]
     public void RefusesWhatItCannotRun(params string[] argv)
     {
         Assert.Throws<UsageException>(() => Args.Parse(argv));

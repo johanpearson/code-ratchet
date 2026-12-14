@@ -1,12 +1,11 @@
-// Turns a report into output. Text is for people, JSON for other tools, GitHub annotations put
-// each finding on the pull request diff, and the badge is shields.io's endpoint JSON. Problems go to stderr in text mode, as they always have.
-import { badgeFor } from "./badge.ts";
+// Turns a report into output. Text is for people, JSON for other tools, and GitHub annotations put
+// each finding on the pull request diff. Problems go to stderr in text mode, as they always have.
 import type { CodebaseScore, CodebaseScores } from "./codebase.ts";
 import type { Problem } from "./ratchet.ts";
 import type { RatchetReport } from "./run.ts";
 import type { Finding } from "./score.ts";
 
-export const FORMATS = ["text", "json", "github", "badge"] as const;
+export const FORMATS = ["text", "json", "github"] as const;
 export type Format = (typeof FORMATS)[number];
 
 export interface OutputLine {
@@ -139,18 +138,11 @@ function githubLines(report: RatchetReport, options: FormatOptions): OutputLine[
 	return [...annotations, ...textLines(report, options)];
 }
 
-function badgeLines(report: RatchetReport): OutputLine[] {
-	// args.ts refuses `--format badge` with `--file`, the one way to get a report without figures.
-	if (!report.codebase) throw new Error("The badge needs the codebase figures.");
-	return [out(JSON.stringify(badgeFor(report.codebase.source)))];
-}
-
 const FORMATTERS: Record<Format, (report: RatchetReport, options: FormatOptions) => OutputLine[]> =
 	{
 		text: textLines,
 		json: (report) => [out(JSON.stringify(toJson(report), null, 2))],
 		github: githubLines,
-		badge: badgeLines,
 	};
 
 export function formatReport(report: RatchetReport, options: FormatOptions): OutputLine[] {

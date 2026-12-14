@@ -1,7 +1,5 @@
 # code-ratchet
 
-[![code-ratchet](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fjohanpearson%2Fcode-ratchet%2Fbadges%2Fcode-ratchet.json)](https://github.com/johanpearson/code-ratchet)
-
 `code-ratchet` scores each file in a git repo from 1 to 10. A file with no findings scores 10. In CI, it fails when a change makes a file score lower than it did on `main`, or adds a file that scores below 10.
 
 You don't keep a baseline file: each change is compared with the commit where its branch left `main`. So scores can only go up, and you can fix the files below 10 one at a time.
@@ -36,7 +34,6 @@ npx code-ratchet                   # or: dotnet code-ratchet
 | `--list` | Also list every file below 10, worst first, and the codebase figures at the base |
 | `--format json` | The same results as JSON, for other tools |
 | `--format github` | GitHub Actions annotations on the pull request diff |
-| `--format badge` | A [shields.io endpoint badge](https://shields.io/badges/endpoint-badge) for the codebase score |
 | `--file <path>` | Score just these files against the base, changed or not |
 
 A failing file is reported with each finding's line and rule:
@@ -168,7 +165,7 @@ The check needs `main`'s history, so check out with `fetch-depth: 0`. Then, on G
 - run: dotnet tool restore && dotnet code-ratchet --format github
 ```
 
-Each package's README has the full job, and a job that publishes the codebase score as a badge.
+Each package's README has the full job.
 
 ## JSON output
 
