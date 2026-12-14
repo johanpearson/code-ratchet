@@ -102,3 +102,35 @@ describe("code-ratchet-ignore", () => {
 		expect(report.files[0]?.findings.some((f) => f.suppressed)).toBe(false);
 	});
 });
+
+describe("rules", () => {
+	const off = (value: unknown) => ({ "nesting-depth": value, "nested-blocks": value });
+
+	it("drops the findings of a rule turned off, so turning one off never fails the ratchet", () => {
+		const repo = repoWith({ [alpha]: lang.nested("alpha") }, { base: "main", rules: off("off") });
+		repo.write(alpha, lang.nested("alpha") + lang.clean("alphaTwo"));
+		const { code, report } = check(repo.root);
+		expect(code).toBe(0);
+		expect(report.files[0]).toMatchObject({ score: 10, baseScore: 10, findings: [] });
+	});
+
+	it("turns a rule off in tests only", () => {
+		const repo = repoWith({}, { base: "main", rules: off({ tests: "off" }) });
+		const test = lang.testPath("beta");
+		repo.write(alpha, lang.nested("alpha"));
+		repo.write(test, lang.nested("beta"));
+		const scores = new Map(check(repo.root).report.files.map((f) => [f.path, f.score]));
+		expect(scores.get(test)).toBe(10);
+		expect(scores.get(alpha)).toBeLessThan(10);
+	});
+
+	it.each([[{ "no-such-rule": "off" }], [{ "nesting-depth": "on" }]])(
+		"refuses %j with exit 2",
+		(rules) => {
+			const repo = repoWith({}, { base: "main", rules });
+			const result = runCli(repo.root, ["--format", "json"]);
+			expect(result.code).toBe(2);
+			expect(result.stderr).toMatch(/rules|no-such-rule/);
+		},
+	);
+});

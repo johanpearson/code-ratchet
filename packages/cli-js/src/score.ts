@@ -259,13 +259,19 @@ export const RULE_IDS: readonly string[] = [
 	"repeated-assertions",
 ];
 
-export function scoreFile(metrics: FileMetrics, options: { test: boolean }): FileScore {
+export interface ScoreOptions {
+	test: boolean;
+	/** Rules the project turned off for this kind of file: their findings are dropped. */
+	off?: readonly string[] | undefined;
+}
+
+export function scoreFile(metrics: FileMetrics, options: ScoreOptions): FileScore {
 	const found = [
 		...metrics.functions.flatMap(functionFindings),
 		...collect(FILE_RULES, metrics, { line: 1, prefix: "" }),
 		...duplicateFindings(metrics),
 		...(options.test ? testFindings(metrics) : []),
-	];
+	].filter((finding) => !options.off?.includes(finding.rule));
 	const ids = { all: RULE_IDS, file: Object.keys(FILE_RULES) };
 	const findings = applySuppressions(found, metrics.suppressions, ids).sort(
 		(a, b) => a.line - b.line || a.rule.localeCompare(b.rule),

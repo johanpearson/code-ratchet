@@ -28,6 +28,11 @@ public class ConfigTests
     [InlineData("""{ "source": "(" }""")]
     [InlineData("""{ "base": "" }""")]
     [InlineData("""{ "exclude": "src/**" }""")]
+    [InlineData("""{ "rules": { "deep-nesting": "off" } }""")]
+    [InlineData("""{ "rules": { "invalid-suppression": "off" } }""")]
+    [InlineData("""{ "rules": { "long-file": "on" } }""")]
+    [InlineData("""{ "rules": { "long-file": { "docs": "off" } } }""")]
+    [InlineData("""{ "rules": ["long-file"] }""")]
     [InlineData("""{ "exclude": ["src/*.{cs,csx}"] }""")]
     public void RefusesAFileThatIsNotValid(string text)
     {
@@ -43,6 +48,30 @@ public class ConfigTests
         Assert.Equal(["src/Cart.cs"], paths.Where(path => Source.IsScored(path, files)));
         Assert.Null(Config.Default.Files.Exclude);
         Assert.Null(Config.Parse("""{ "exclude": [] }""").Files.Exclude);
+    }
+
+    [Fact]
+    public void TurnsRulesOffEverywhereOrInSourceFilesOrTestsOnly()
+    {
+        var files = Config.Parse("""
+            { "rules": { "long-file": "off", "nested-blocks": { "source": "off" }, "nesting-depth": { "tests": "off" } } }
+            """).Files;
+        Assert.Equal(["long-file", "nested-blocks"], files.Off!.Source);
+        Assert.Equal(["long-file", "nesting-depth"], files.Off.Tests);
+        const string Text = """
+            public static class Cart
+            {
+                public static int Check(int a)
+                {
+                    if (a > 0) { if (a > 1) { if (a > 2) { if (a > 3) { return 4; } } } }
+                    return 0;
+                }
+            }
+            """;
+        List<string> RulesIn(string path) => [.. Source.ScoreOf(new SourceFile(path, Text), files)!.Findings.Select(f => f.Rule)];
+        Assert.Equal(["nesting-depth"], RulesIn("src/Cart.cs"));
+        Assert.Equal(["nested-blocks"], RulesIn("tests/CartTests.cs"));
+        Assert.Null(Config.Parse("""{ "rules": {} }""").Files.Off);
     }
 
     [Fact]

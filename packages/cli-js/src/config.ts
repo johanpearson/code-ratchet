@@ -1,10 +1,12 @@
 // What a project tells `code-ratchet`: which folders to score, which files are source and which
-// are tests, which to leave out, the score a new file must reach, and the ref to compare with. Everything has a
+// are tests, which to leave out, the rules it doesn't want, the score a new file must reach, and
+// the ref to compare with. Everything has a
 // default, so a project without a config file scores every source file git knows about.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
 import { compileGlobs } from "./glob.ts";
+import { RULE_IDS } from "./score.ts";
 import { asRevision, type RepoPath, type RepoRoot, type Revision } from "./types.ts";
 
 export const CONFIG_FILE = "code-ratchet.config.json";
@@ -15,6 +17,13 @@ export interface FileRules {
 	test: RegExp;
 	/** Files left out of scoring, from the `exclude` globs (glob.ts); absent when there are none. */
 	exclude?: RegExp;
+	/** Rules turned off, in source files and in tests; absent when none are. */
+	off?: RulesOff;
+}
+
+export interface RulesOff {
+	source: readonly string[];
+	tests: readonly string[];
 }
 
 export interface RatchetConfig {
@@ -57,11 +66,35 @@ const globs = z.array(z.string()).transform((patterns, ctx) => {
 	return compiled.problems ? z.NEVER : compiled.matcher;
 });
 
+const OFF = z.literal("off");
+
+/** `"off"`, or `{ "source": "off" }` and `{ "tests": "off" }` for one kind of file. */
+const rules = z
+	.record(
+		z.string(),
+		z.union([OFF, z.strictObject({ source: OFF.optional(), tests: OFF.optional() })]),
+	)
+	.superRefine((settings, ctx) => {
+		for (const rule of Object.keys(settings)) {
+			if (!RULE_IDS.includes(rule)) {
+				ctx.addIssue({ code: "custom", message: `unknown rule: ${rule}`, path: [rule] });
+			}
+		}
+	})
+	.transform((settings): RulesOff | undefined => {
+		const entries = Object.entries(settings);
+		const offIn = (kind: "source" | "tests") =>
+			entries.filter(([, value]) => value === "off" || value[kind] === "off").map(([rule]) => rule);
+		const off = { source: offIn("source"), tests: offIn("tests") };
+		return off.source.length + off.tests.length > 0 ? off : undefined;
+	});
+
 const ConfigFile = z.strictObject({
 	roots: z.array(z.string().min(1)).min(1).optional(),
 	source: pattern.optional(),
 	test: pattern.optional(),
 	exclude: globs.optional(),
+	rules: rules.optional(),
 	threshold: z.number().min(1).max(10).optional(),
 	base: z.string().min(1).optional(),
 });
@@ -79,6 +112,7 @@ export function parseConfig(raw: unknown): RatchetConfig {
 			source: file.source ?? DEFAULT_CONFIG.files.source,
 			test: file.test ?? DEFAULT_CONFIG.files.test,
 			...(file.exclude ? { exclude: file.exclude } : {}),
+			...(file.rules ? { off: file.rules } : {}),
 		},
 		threshold: file.threshold ?? DEFAULT_CONFIG.threshold,
 		base: file.base ? asRevision(file.base) : DEFAULT_CONFIG.base,

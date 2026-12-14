@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { CONFIG_FILE, ConfigError, DEFAULT_CONFIG, loadConfig } from "../src/config.ts";
-import { isScored, isTest } from "../src/source.ts";
+import { isScored, isTest, scoreSource } from "../src/source.ts";
 import type { RepoPath, RepoRoot } from "../src/types.ts";
 
 function repoWith(config?: string): RepoRoot {
@@ -80,6 +80,26 @@ describe("loadConfig", () => {
 		expect(load(JSON.stringify({ exclude: [] }))).toEqual(DEFAULT_CONFIG);
 	});
 
+	it("turns rules off everywhere, or in source files or tests only", () => {
+		const config = {
+			"long-file": "off",
+			"nested-blocks": { source: "off" },
+			"nesting-depth": { tests: "off" },
+		};
+		const { files } = load(JSON.stringify({ rules: config }));
+		expect(files.off).toEqual({
+			source: ["long-file", "nested-blocks"],
+			tests: ["long-file", "nesting-depth"],
+		});
+		const text =
+			"export function f(a: number) {\n\tif (a) { if (a > 1) { if (a > 2) { if (a > 3) { return 4; } } } }\n\treturn 0;\n}\n";
+		const rulesIn = (file: RepoPath) =>
+			scoreSource({ path: file, text }, files)?.findings.map((f) => f.rule);
+		expect(rulesIn(path("src/a.ts"))).toEqual(["nesting-depth"]);
+		expect(rulesIn(path("test/a.test.ts"))).toEqual([]);
+		expect(load(JSON.stringify({ rules: {} })).files.off).toBeUndefined();
+	});
+
 	it("lets RATCHET_BASE win over the file's base", () => {
 		const config = JSON.stringify({ base: "origin/trunk" });
 		expect(load(config, { RATCHET_BASE: "v1.0" }).base).toBe("v1.0");
@@ -93,6 +113,17 @@ describe("loadConfig", () => {
 		["a threshold over 10", JSON.stringify({ threshold: 11 }), /threshold/],
 		["no roots", JSON.stringify({ roots: [] }), /roots/],
 		["an exclude that is not a list", JSON.stringify({ exclude: "src/**" }), /exclude/],
+		[
+			"an unknown rule",
+			JSON.stringify({ rules: { "deep-nesting": "off" } }),
+			/unknown rule: deep-nesting/,
+		],
+		[
+			"a rule that can't be turned off",
+			JSON.stringify({ rules: { "invalid-suppression": "off" } }),
+			/unknown rule/,
+		],
+		["a value other than off", JSON.stringify({ rules: { "long-file": "on" } }), /rules/],
 		[
 			"an unsupported glob",
 			JSON.stringify({ exclude: ["src/*.{ts,tsx}"] }),

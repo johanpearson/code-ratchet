@@ -67,6 +67,7 @@ Every setting is optional. Put the ones you want to change in a `code-ratchet.co
 | `source`: a regular expression for the files to score | `.ts .tsx .mts .cts .js .jsx .mjs .cjs`; `.d.ts` files are never scored |
 | `test`: a regular expression for the files that count as tests | `test/`, `tests/`, `e2e/`, `__tests__/`, `*.test.*`, `*.spec.*` |
 | `exclude`: glob patterns for files to leave out, with `**`, `*` and `?` | none |
+| `rules`: [rules to turn off](https://github.com/johanpearson/code-ratchet#turn-rules-off), such as `{ "primitive-parameters": "off" }` or `{ "duplicate-code": { "tests": "off" } }` | every rule on |
 | `threshold`: the score a new file must reach | `10` |
 | `base`: the ref to compare with (`RATCHET_BASE` overrides it) | `origin/main` |
 

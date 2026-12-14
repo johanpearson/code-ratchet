@@ -39,12 +39,14 @@ internal static class Score
             : null;
     }
 
-    public static Scored Of(FileMetrics metrics, bool test = false)
+    /// <summary>`off` is the rules the project turned off for this kind of file: their findings are dropped.</summary>
+    public static Scored Of(FileMetrics metrics, bool test = false, IReadOnlyList<string>? off = null)
     {
         var found = metrics.Functions
             .SelectMany(FunctionRules.FindingsFor)
             .Concat(FileRules.FindingsFor(metrics, test))
-            .Concat(CopyRules.FindingsFor(metrics, test));
+            .Concat(CopyRules.FindingsFor(metrics, test))
+            .Where(finding => off?.Contains(finding.Rule) != true);
         var findings = ApplySuppressions(found, metrics.Suppressions)
             .OrderBy(f => f.Line)
             .ThenBy(f => f.Rule, StringComparer.Ordinal)

@@ -72,6 +72,7 @@ Every setting is optional. Put the ones you want to change in a `code-ratchet.co
 | `source`: a regular expression for the files to score | the language's files: [npm](packages/cli-js/README.md#configure), [.NET](packages/cli-dotnet/README.md#configure) |
 | `test`: a regular expression for the files that count as tests | the language's test folders and names |
 | `exclude`: glob patterns for files to leave out | none |
+| `rules`: rules to turn off | every rule on |
 | `threshold`: the score a new file must reach | `10` |
 | `base`: the ref to compare with (`RATCHET_BASE` overrides it) | `origin/main` |
 
@@ -90,6 +91,22 @@ Files that git ignores, installed packages and generated files are never scored.
 A pattern matches a whole path, or a folder and everything in it, so `src/legacy`, `src/legacy/` and `src/legacy/**` mean the same, and a leading `./` is the repo root. Patterns are case-sensitive.
 
 A file moved out of an excluded folder counts as new, so it must reach the threshold. `[…]`, `{…}` and `!` are not supported, and a config that uses them fails with exit code 2.
+
+### Turn rules off
+
+When a team disagrees with a rule across the board, turn it off in `rules`, everywhere or for one kind of file:
+
+```json
+{
+  "rules": {
+    "primitive-parameters": "off",
+    "duplicate-code": { "tests": "off" },
+    "long-function": { "source": "off" }
+  }
+}
+```
+
+A rule that is off reports nothing, and is off at the base too, so turning one off never fails the check. A rule id that doesn't exist fails with exit code 2. Limits can't be changed, so scores mean the same in every project. For a single finding you accept, use a comment instead.
 
 ### Accept a finding
 
