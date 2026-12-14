@@ -48,15 +48,22 @@ internal static class FileRules
             : null;
     }
 
+    /// <summary>
+    /// 0.5 however long, where the npm CLI adds 0.001 a line over the limit: with that step, a few
+    /// lines added to a long C# file failed the ratchet, though it was no harder to change.
+    /// </summary>
     private static Hit? LongFile(FileMetrics metrics) =>
         metrics.CodeLines > Limits.FileLines
-            ? new(0.5 + 0.001 * (metrics.CodeLines - Limits.FileLines), $"{metrics.CodeLines} code lines (limit {Limits.FileLines})")
+            ? new(0.5, $"{metrics.CodeLines} code lines (limit {Limits.FileLines})")
             : null;
 
-    /// <summary>From 0.4, where the npm CLI has 0.5.</summary>
+    /// <summary>
+    /// 0.4 however many, where the npm CLI has 0.5 plus 0.01 a function over the limit, so adding
+    /// a test to a large test class does not fail the ratchet.
+    /// </summary>
     private static Hit? FunctionCount(FileMetrics metrics) =>
         metrics.NamedFunctions > Limits.NamedFunctions
-            ? new(0.4 + 0.01 * (metrics.NamedFunctions - Limits.NamedFunctions),
+            ? new(0.4,
                 $"{metrics.NamedFunctions} named functions (limit {Limits.NamedFunctions})")
             : null;
 

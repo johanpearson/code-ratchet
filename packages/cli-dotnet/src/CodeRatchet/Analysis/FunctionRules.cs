@@ -74,14 +74,16 @@ internal static class FunctionRules
     /// <summary>
     /// Unlike the npm CLI, a callback is left out: a C# lambda takes the parameters its delegate
     /// type gives it, which its author does not choose. A constructor has a limit of its own, since
-    /// it takes the services its class depends on. 0.1 a parameter, where the npm CLI has 0.2.
+    /// it takes the services its class depends on. 0.2 a function however far over the limit,
+    /// where the npm CLI has 0.2 a parameter over it: one more parameter on a function that already
+    /// takes too many is not a new problem, and should not fail the ratchet.
     /// </summary>
     private static Hit? TooManyParameters(FunctionMetrics fn)
     {
         if (!fn.Named) return null;
         var limit = fn.Constructor ? Limits.ConstructorParameters : Limits.Parameters;
         return fn.Parameters.Count > limit
-            ? new(0.1 * (fn.Parameters.Count - limit), $"{fn.Parameters.Count} parameters (limit {limit})")
+            ? new(0.2, $"{fn.Parameters.Count} parameters (limit {limit})")
             : null;
     }
 
