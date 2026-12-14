@@ -36,5 +36,6 @@ export function isTest(path: RepoPath, rules: FileRules): boolean {
 export function scoreSource(file: SourceFile, rules: FileRules): Scored | undefined {
 	if (GENERATED.test(file.text.split("\n", 5).join("\n"))) return undefined;
 	const test = isTest(file.path, rules);
-	return scoreFile(analyse(file.path, file.text, { closeDuplicates: !test }), { test });
+	const off = test ? rules.off?.tests : rules.off?.source;
+	return scoreFile(analyse(file.path, file.text, { closeDuplicates: !test }), { test, off });
 }

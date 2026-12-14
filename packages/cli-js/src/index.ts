@@ -10,6 +10,7 @@ export {
 	loadConfig,
 	parseConfig,
 	type RatchetConfig,
+	type RulesOff,
 } from "./config.ts";
 export {
 	FORMATS,

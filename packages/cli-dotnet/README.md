@@ -60,6 +60,7 @@ Every setting is optional. Put the ones you want to change in a `code-ratchet.co
 | `source`: a regular expression for the files to score | `.cs` files |
 | `test`: a regular expression for the files that count as tests | `test/` and `tests/` folders; folders and projects whose names end in `Test`, `Tests`, `Spec` or `Specs` (such as `UnitTests/` or `Shop.Tests/`); files named that way (such as `CartTests.cs`) |
 | `exclude`: glob patterns for files to leave out, with `**`, `*` and `?` | none |
+| `rules`: [rules to turn off](https://github.com/johanpearson/code-ratchet#turn-rules-off), such as `{ "primitive-parameters": "off" }` or `{ "duplicate-code": { "tests": "off" } }` | every rule on |
 | `threshold`: the score a new file must reach | `10` |
 | `base`: the ref to compare with (`RATCHET_BASE` overrides it) | `origin/main` |
 
