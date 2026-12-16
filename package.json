@@ -13,6 +13,6 @@
 		"check": "pnpm lint && pnpm --filter code-ratchet check && pnpm --filter code-ratchet-conformance check && pnpm --filter code-ratchet-vscode check"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "2.6.9"
+		"@biomejs/biome": "2.6.11"
 	}
 }
